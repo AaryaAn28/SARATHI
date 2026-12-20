@@ -5,7 +5,7 @@ RUN npm ci || npm install
 COPY web/ ./
 RUN npm run build
 
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -17,6 +17,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libexpat1 \
     libgl1 \
     libglib2.0-0 \
+    libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -32,8 +33,8 @@ COPY testing/ ./testing/
 COPY reports/ ./reports/
 COPY --from=web-builder /build/web/dist ./web/dist
 
-# Fail at build time if torch/torch-geometric/FastAPI imports break
-RUN python -c "import torch; assert hasattr(torch.jit, 'script'); from torch_geometric.nn import GATv2Conv, SAGEConv; from api.app import app; print('SARATHI_DOCKER_VERIFY_OK', torch.__version__)"
+# Fail fast at Docker build time if torch/PyG/XGB/LGBM/FastAPI imports or OpenMP break
+RUN python -c "import torch, xgboost, lightgbm, sklearn, scipy, rasterio, geopandas; assert hasattr(torch.jit, 'script'); from torch_geometric.nn import GATv2Conv, SAGEConv; from api.app import app; print('SARATHI_DOCKER_VERIFY_OK', torch.__version__, xgboost.__version__)"
 
 EXPOSE 8091
 
