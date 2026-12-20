@@ -76,6 +76,10 @@ def _get_city_twin(city_id: str, force_rebuild: bool = False) -> Dict[str, Any]:
     if not force_rebuild and city_id in _CITY_CACHE:
         return _CITY_CACHE[city_id]
 
+    if len(_CITY_CACHE) >= 2:
+        oldest_key = next(iter(_CITY_CACHE))
+        _CITY_CACHE.pop(oldest_key, None)
+
     if city_id in CURATED_CITIES:
         twin = build_city_digital_twin(city_id, force_rebuild=force_rebuild)
         _CITY_CACHE[city_id] = twin

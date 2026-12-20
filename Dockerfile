@@ -23,7 +23,7 @@ WORKDIR /app
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
+    pip install --no-cache-dir -r requirements.txt
 
 COPY src/ ./src/
 COPY models/ ./models/
@@ -31,6 +31,9 @@ COPY data/ ./data/
 COPY testing/ ./testing/
 COPY reports/ ./reports/
 COPY --from=web-builder /build/web/dist ./web/dist
+
+# Fail at build time if torch/torch-geometric/FastAPI imports break
+RUN python -c "import torch; assert hasattr(torch.jit, 'script'); from torch_geometric.nn import GATv2Conv, SAGEConv; from api.app import app; print('SARATHI_DOCKER_VERIFY_OK', torch.__version__)"
 
 EXPOSE 8091
 
