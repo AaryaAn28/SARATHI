@@ -199,6 +199,15 @@ export interface RemoteDesktopState {
   hazard_type: string;
   simulation_active: boolean;
   camera_preset: string;
+  view_mode?: string;
+  drone_active?: boolean;
+  helicopters_active?: boolean;
+  show_breaking_news?: boolean;
+  layers?: Record<string, boolean>;
+  restored_nodes?: string[];
+  explicit_failed_nodes?: string[];
+  last_pdf_url?: string | null;
+  last_pdf_filename?: string | null;
   summary: {
     nodes_failed: number;
     total_nodes: number;
@@ -305,6 +314,7 @@ export interface ScenarioConfig {
   wind_gust_kmh: number;
   rainfall_mm_24h: number;
   explicit_failed_nodes: string[];
+  restored_nodes?: string[];
   step_hours: number;
   max_steps: number;
   description?: string;

@@ -395,7 +395,8 @@ def generate_city_model_plate_b64(
     bbox = scene.get("bbox_lonlat") or [85.75, 20.22, 85.90, 20.36]
     minx, miny, maxx, maxy = [float(v) for v in bbox[:4]]
 
-    fig, ax = plt.subplots(figsize=(6.4, 3.9), dpi=140)
+    low_mem = bool(os.environ.get("SARATHI_LOW_MEM", "").strip() == "1" or os.environ.get("RENDER"))
+    fig, ax = plt.subplots(figsize=(6.4, 3.9), dpi=92 if low_mem else 105)
     fig.patch.set_facecolor("#050507")
     ax.set_facecolor("#050507")
 
@@ -493,26 +494,243 @@ def generate_city_model_plate_b64(
     return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
-def render_html_to_pdf(html_str: str, out_pdf_path: Path) -> Path:
-    """Renders styled HTML report to PDF via local headless Chrome/Edge."""
-    browser = _find_browser_executable()
-    out_pdf_path.parent.mkdir(parents=True, exist_ok=True)
-    if browser is None:
-        raise RuntimeError("Neither Google Chrome nor Microsoft Edge found for PDF rendering.")
+def _render_fast_native_pdf(out_pdf_path: Path, context: Dict[str, Any]) -> Path:
+    """Pure-Python low-memory executive PDF generator using Matplotlib PdfPages (~25 MB RAM, zero Chromium)."""
+    import io
+    import textwrap
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.backends.backend_pdf import PdfPages
 
-    with tempfile.TemporaryDirectory() as tmpdir:
-        tmp_html = Path(tmpdir) / f"report_{uuid.uuid4().hex[:8]}.html"
-        tmp_html.write_text(html_str, encoding="utf-8")
-        cmd = [
-            str(browser),
-            "--headless=new",
-            "--disable-gpu",
-            "--no-sandbox",
-            "--print-to-pdf-no-header",
-            f"--print-to-pdf={out_pdf_path}",
-            tmp_html.as_uri(),
+    out_pdf_path.parent.mkdir(parents=True, exist_ok=True)
+    report_id = str(context.get("report_id") or "sarathi_report")
+    city_name = str(context.get("city_name") or "Krypton Studio")
+    scenario = context.get("scenario") or {}
+    simulation = context.get("simulation") or {}
+    optimization = context.get("optimization") or {}
+    critical_nodes = context.get("critical_nodes") or {}
+    ai_prediction = context.get("ai_prediction") or None
+    screenshot_b64 = context.get("screenshot_b64")
+    visual_plates = list(context.get("visual_plates") or [])
+
+    summary = simulation.get("summary") or {}
+    hazard_label = _plain_en(scenario.get("hazard_type") or simulation.get("hazard_type") or simulation.get("hazard", {}).get("hazard_type") or "Flood")
+    baseline = optimization.get("baseline") or {}
+    post = optimization.get("post_intervention") or {}
+    imp = optimization.get("improvement") or {}
+    selected_actions = list(optimization.get("selected_interventions") or optimization.get("selected_actions") or [])
+    node_states = simulation.get("node_states") or {}
+    failed_nodes = [
+        (nid, st)
+        for nid, st in node_states.items()
+        if str(st.get("status", "")).upper() in ("FAILED", "DEGRADED")
+    ]
+    failed_nodes.sort(key=lambda item: (int(item[1].get("failure_step") if item[1].get("failure_step") is not None else 99), -int(item[1].get("population_served") or 0)))
+
+    with PdfPages(str(out_pdf_path)) as pdf:
+        # Page 1: Executive Brief & Cascade Impact Breakdown
+        fig = plt.figure(figsize=(8.27, 11.69), dpi=110)
+        fig.patch.set_facecolor("#ffffff")
+        ax = fig.add_axes([0.05, 0.04, 0.90, 0.92])
+        ax.axis("off")
+
+        y = 0.955
+        hdr_bg = plt.Rectangle((0.0, 0.915), 1.0, 0.085, facecolor="#0f172a", edgecolor="none", transform=ax.transAxes, zorder=1)
+        ax.add_patch(hdr_bg)
+        ax.text(0.02, 0.972, "S.A.R.A.T.H.I / CASCADETWIN — EXECUTIVE RESILIENCE BRIEF", fontsize=9.0, fontweight="bold", color="#34d399", zorder=2)
+        ax.text(0.98, 0.972, f"{report_id} | {utc_now()[:16]}Z", fontsize=7.8, color="#cbd5e1", ha="right", zorder=2)
+        ax.text(0.02, 0.942, f"{city_name}", fontsize=15.5, fontweight="bold", color="#ffffff", zorder=2)
+        ax.text(0.02, 0.922, f"Scenario: {hazard_label} | Surge: {scenario.get('flood_depth_surge_m', 0)} m | Wind: {scenario.get('wind_gust_kmh', 0)} km/h | Budget: ${int(optimization.get('budget_usd_k', 160))}k", fontsize=8.3, color="#e2e8f0", parse_math=False, zorder=2)
+        y = 0.890
+
+        # KPI Cards Strip
+        nodes_down = int(summary.get("failed_nodes_count", summary.get("nodes_failed", 0)) or 0)
+        total_nodes = int(summary.get("total_nodes", len(node_states)) or 0)
+        ppl_hit = int(summary.get("estimated_people_affected", summary.get("population_impacted", 0)) or 0)
+        max_hops = int(summary.get("max_cascade_depth", summary.get("cascade_max_order", 0)) or 0)
+        ppl_saved = int(imp.get("people_saved", optimization.get("population_saved", 0)) or 0)
+        nodes_saved = int(imp.get("nodes_saved", optimization.get("nodes_saved", 0)) or 0)
+        cost_used = float(optimization.get("total_cost_usd_k", optimization.get("budget_used_usd_k", 0)) or 0)
+
+        kpis = [
+            ("Facilities Offline", f"{nodes_down}/{total_nodes}", "#e11d48"),
+            ("Residents Impacted", f"{ppl_hit:,}", "#d97706"),
+            ("Cascade Depth", f"{max_hops} hops", "#4f46e5"),
+            ("Saved w/ Plan", f"{ppl_saved:,} ppl", "#059669"),
         ]
-        subprocess.run(cmd, check=True, timeout=45, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        card_w = 0.235
+        for idx, (lbl, val, clr) in enumerate(kpis):
+            x0 = idx * 0.255
+            rect = plt.Rectangle((x0, y - 0.055), card_w, 0.062, facecolor="#f8fafc", edgecolor="#e2e8f0", linewidth=1.0, transform=ax.transAxes)
+            ax.add_patch(rect)
+            ax.text(x0 + 0.012, y - 0.012, lbl.upper(), fontsize=7.5, fontweight="bold", color="#64748b", transform=ax.transAxes)
+            ax.text(x0 + 0.012, y - 0.040, val, fontsize=12.5, fontweight="bold", color=clr, transform=ax.transAxes)
+        y -= 0.088
+
+        # Section 1: What Failed & Why
+        ax.text(0.0, y, "1. Infrastructure Failures & Cascade Causes", fontsize=11, fontweight="bold", color="#0f172a")
+        y -= 0.020
+        if not failed_nodes:
+            ax.text(0.0, y, "All critical facilities remain operational under the selected parameters.", fontsize=9, color="#059669")
+            y -= 0.026
+        else:
+            for nid, st in failed_nodes[:8]:
+                name = str(st.get("name") or nid)[:36]
+                sec = _plain_en(st.get("sector"))
+                step_num = st.get("failure_step")
+                step_txt = f"Step {step_num}" if step_num is not None else "Active"
+                reason = _plain_en(st.get("causal_reason") or st.get("reason") or "Disrupted by hazard or lost upstream power/water link.")
+                line1 = f"[{st.get('status')}] {name} ({sec}) — {step_txt}"
+                ax.text(0.005, y, line1, fontsize=8.5, fontweight="bold", color="#b91c1c" if st.get("status") == "FAILED" else "#b45309")
+                y -= 0.015
+                wrapped = textwrap.fill(f"Cause: {reason}", width=96)
+                for wline in wrapped.splitlines()[:2]:
+                    ax.text(0.02, y, wline, fontsize=7.8, color="#334155")
+                    y -= 0.014
+                y -= 0.005
+
+        y -= 0.012
+        # Section 2: Critical Nodes to Fix First
+        ax.text(0.0, y, "2. Most Critical Assets to Protect First", fontsize=11, fontweight="bold", color="#0f172a")
+        y -= 0.020
+        crit_top = list(critical_nodes if isinstance(critical_nodes, list) else (critical_nodes or {}).get("top_critical_nodes") or [])[:5]
+        for idx, c in enumerate(crit_top, start=1):
+            cname = str(c.get("name") or c.get("node_id") or "Asset")[:38]
+            why = textwrap.fill(_why_fix_first(c), width=94)
+            down_cnt = int(c.get("downstream_failed_count", 0) or 0)
+            est_ppl = int(c.get("estimated_people_affected", 0) or 0)
+            ax.text(0.005, y, f"#{c.get('rank', idx)} {cname} — {down_cnt} dependents | {est_ppl:,} residents", fontsize=8.5, fontweight="bold", color="#1e293b")
+            y -= 0.015
+            for wline in why.splitlines()[:2]:
+                ax.text(0.02, y, wline, fontsize=7.8, color="#475569")
+                y -= 0.014
+            y -= 0.004
+
+        y -= 0.010
+        # Section 3: Recommended Protection Plan
+        if y > 0.16:
+            b_down = int(baseline.get("failed_nodes_count", baseline.get("nodes_failed", nodes_down)) or 0)
+            p_down = int(post.get("failed_nodes_count", post.get("nodes_failed", max(0, b_down - nodes_saved))) or 0)
+            ax.text(0.0, y, f"3. Protection Action Plan (${int(cost_used)}k of ${int(optimization.get('budget_usd_k', 160))}k)", fontsize=11, fontweight="bold", color="#0f172a", parse_math=False)
+            y -= 0.019
+            ax.text(0.005, y, f"Result: Protects {nodes_saved} facilities ({b_down} down -> {p_down} down) and keeps {ppl_saved:,} residents served.", fontsize=8.2, color="#065f46", fontweight="bold")
+            y -= 0.018
+            for a in selected_actions[:4]:
+                if y < 0.05:
+                    break
+                title = str(a.get("title") or a.get("node_name") or "Protection")[:48]
+                cost = float(a.get("cost_usd_k", 0) or 0)
+                why_act = textwrap.fill(_why_intervention_works(a), width=94)
+                ax.text(0.005, y, f"+ {title} (${cost:.0f}k)", fontsize=8.3, fontweight="bold", color="#0f172a", parse_math=False)
+                y -= 0.014
+                for wline in why_act.splitlines()[:2]:
+                    if y < 0.04:
+                        break
+                    ax.text(0.02, y, wline, fontsize=7.6, color="#334155")
+                    y -= 0.013
+                y -= 0.003
+
+        if ai_prediction and y > 0.07:
+            y -= 0.008
+            ppl_hat = int(ai_prediction.get("predicted_population_impacted", 0) or 0)
+            ax.text(0.0, y, f"4. AI Forecast Cross-Check: Predicted {ppl_hat:,} residents exposed (calibrated uncertainty envelope).", fontsize=8.3, fontweight="bold", color="#4f46e5")
+
+        pdf.savefig(fig, facecolor="#ffffff")
+        plt.close(fig)
+
+        # Page 2+: Visual Evidence Plates (Live 3D snapshot + Generated City Topology Plates)
+        all_images: List[Dict[str, str]] = []
+        clean_snap = _clean_png_b64(screenshot_b64)
+        if clean_snap:
+            all_images.append({
+                "title": f"{city_name} — Live 3D Studio Viewport",
+                "caption": "Captured directly from active WebGL 3D digital twin showing structures, utility links, and hazard footprint.",
+                "data_uri": clean_snap,
+            })
+        for p in visual_plates[:4]:
+            c_uri = _clean_png_b64(p.get("b64"))
+            if c_uri:
+                all_images.append({
+                    "title": str(p.get("title") or "Model View"),
+                    "caption": str(p.get("caption") or ""),
+                    "data_uri": c_uri,
+                })
+
+        for pair_idx in range(0, len(all_images), 2):
+            batch = all_images[pair_idx:pair_idx + 2]
+            pfig = plt.figure(figsize=(8.27, 11.69), dpi=92)
+            pfig.patch.set_facecolor("#ffffff")
+            pax = pfig.add_axes([0.05, 0.04, 0.90, 0.92])
+            pax.axis("off")
+            pax.text(0.0, 0.975, f"S.A.R.A.T.H.I Visual Evidence — {city_name}", fontsize=13, fontweight="bold", color="#0f172a")
+            pax.text(1.0, 0.975, f"Page {2 + pair_idx // 2}", fontsize=8.5, color="#64748b", ha="right")
+
+            for slot, item in enumerate(batch):
+                top_y = 0.91 if slot == 0 else 0.46
+                pax.text(0.0, top_y + 0.015, item["title"][:68], fontsize=10, fontweight="bold", color="#1e293b")
+                pax.text(0.0, top_y - 0.008, item["caption"][:92], fontsize=8, color="#475569")
+                try:
+                    raw_bytes = base64.b64decode(item["data_uri"].split(",", 1)[1])
+                    try:
+                        from PIL import Image
+                        import numpy as np
+                        im = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+                        im.thumbnail((920, 560))
+                        img_arr = np.asarray(im)
+                    except Exception:
+                        img_arr = plt.imread(io.BytesIO(raw_bytes))
+                    iax = pfig.add_axes([0.06, top_y - 0.37, 0.88, 0.34])
+                    iax.imshow(img_arr)
+                    iax.axis("off")
+                except Exception:
+                    pax.text(0.05, top_y - 0.15, "(Visual plate preview unavailable)", fontsize=8.5, color="#94a3b8")
+
+            pdf.savefig(pfig, facecolor="#ffffff")
+            plt.close(pfig)
+
     if not out_pdf_path.exists() or out_pdf_path.stat().st_size < 500:
-        raise RuntimeError("PDF rendering failed to emit a valid PDF file.")
+        raise RuntimeError("Native PDF rendering failed to emit a valid PDF file.")
     return out_pdf_path
+
+
+def render_html_to_pdf(
+    html_str: str,
+    out_pdf_path: Path,
+    fallback_context: Optional[Dict[str, Any]] = None,
+) -> Path:
+    """Renders resilience report PDF via fast pure-Python vector/plate engine (or Chromium if SARATHI_HTML_PDF=1)."""
+    out_pdf_path.parent.mkdir(parents=True, exist_ok=True)
+    low_mem = bool(os.environ.get("SARATHI_LOW_MEM", "").strip() == "1" or os.environ.get("RENDER"))
+    use_browser = bool(os.environ.get("SARATHI_HTML_PDF", "0").strip() == "1") and not low_mem
+    if fallback_context is not None and not use_browser:
+        return _render_fast_native_pdf(out_pdf_path, fallback_context)
+
+    browser = None if low_mem else _find_browser_executable()
+    if browser is not None:
+        try:
+            with tempfile.TemporaryDirectory() as tmpdir:
+                tmp_html = Path(tmpdir) / f"report_{uuid.uuid4().hex[:8]}.html"
+                tmp_html.write_text(html_str, encoding="utf-8")
+                cmd = [
+                    str(browser),
+                    "--headless=new",
+                    "--disable-gpu",
+                    "--no-sandbox",
+                    "--disable-dev-shm-usage",
+                    "--disable-extensions",
+                    "--disable-background-networking",
+                    "--renderer-process-limit=1",
+                    "--print-to-pdf-no-header",
+                    f"--print-to-pdf={out_pdf_path}",
+                    tmp_html.as_uri(),
+                ]
+                subprocess.run(cmd, check=True, timeout=14, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            if out_pdf_path.exists() and out_pdf_path.stat().st_size >= 500:
+                return out_pdf_path
+        except Exception:
+            pass
+
+    if fallback_context is not None:
+        return _render_fast_native_pdf(out_pdf_path, fallback_context)
+    raise RuntimeError("PDF rendering failed: browser unavailable and no native fallback context provided.")

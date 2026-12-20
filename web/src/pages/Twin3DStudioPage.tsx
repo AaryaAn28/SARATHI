@@ -118,6 +118,7 @@ export function Twin3DStudioPage() {
   const [colorFilter, setColorFilter] = useState<ColorFilterMode>('satellite');
   const [activeNetworkFilter, setActiveNetworkFilter] = useState<string>('ALL');
   const [floodOrigin, setFloodOrigin] = useState<FloodOriginMode>('rain_thunder');
+  const [cameraPreset, setCameraPreset] = useState<'iso' | 'top' | 'lowland' | 'horizon'>('iso');
   const [resolvedOriginLabel, setResolvedOriginLabel] = useState('Heavy Rain & Thunder');
   const [continuousProgress, setContinuousProgress] = useState<number>(0);
   const [liveFloodRunning, setLiveFloodRunning] = useState(false);
@@ -286,6 +287,9 @@ export function Twin3DStudioPage() {
     ? aiPrediction.node_predictions?.find((p: any) => p.node_id === selectedNode.node_id)
     : null;
   const isManualFault = selectedNode ? scenario.explicit_failed_nodes.includes(selectedNode.node_id) : false;
+  const isNodeOffline = selectedState
+    ? selectedState.status === 'FAILED' || selectedState.status === 'DEGRADED' || isManualFault
+    : isManualFault;
 
   const busyOverlayLabel = loadingAI
     ? 'Highlighting outage risk on 3D buildings...'
@@ -385,8 +389,14 @@ export function Twin3DStudioPage() {
   const remoteHandlersRef = useRef({
     launchDisasterBroadcast,
     toggleFullscreen,
+    setIsFullscreen,
+    setDockOpen,
+    setShowBreakingNews,
+    setShowBuildings,
+    setShowRoads,
     setShowFloodPlane,
     setShowRain,
+    setShowArcs,
     setDroneActive,
     setShowHelicopters,
     setSelectedNodeId,
@@ -396,12 +406,21 @@ export function Twin3DStudioPage() {
     setLiveFloodRunning,
     setPlaying,
     setContinuousProgress,
+    setCameraPreset,
+    runOptimization,
+    optimization,
   });
   remoteHandlersRef.current = {
     launchDisasterBroadcast,
     toggleFullscreen,
+    setIsFullscreen,
+    setDockOpen,
+    setShowBreakingNews,
+    setShowBuildings,
+    setShowRoads,
     setShowFloodPlane,
     setShowRain,
+    setShowArcs,
     setDroneActive,
     setShowHelicopters,
     setSelectedNodeId,
@@ -411,7 +430,42 @@ export function Twin3DStudioPage() {
     setLiveFloodRunning,
     setPlaying,
     setContinuousProgress,
+    setCameraPreset,
+    runOptimization,
+    optimization,
   };
+
+  useEffect(() => {
+    const camMap: Record<string, string> = { iso: 'ANGLE', top: 'TOP', lowland: 'LOWLAND', horizon: 'HORIZON' };
+    const vmMap: Record<string, string> = { cascade: 'damage', ai_risk: 'ai', after_opt: 'protected', recovery: 'recovery' };
+    const snap = {
+      camera_preset: camMap[cameraPreset] || 'ANGLE',
+      view_mode: vmMap[twinViewMode] || 'damage',
+      drone_active: droneActive,
+      helicopters_active: showHelicopters,
+      show_breaking_news: showBreakingNews,
+      layers: {
+        buildings: showBuildings,
+        roads: showRoads,
+        flood: showFloodPlane,
+        rain: showRain,
+        links: showArcs,
+      },
+    };
+    (window as any).__sarathiStudioLive = snap;
+    window.dispatchEvent(new CustomEvent('sarathi-studio-sync', { detail: snap }));
+  }, [
+    cameraPreset,
+    twinViewMode,
+    droneActive,
+    showHelicopters,
+    showBreakingNews,
+    showBuildings,
+    showRoads,
+    showFloodPlane,
+    showRain,
+    showArcs,
+  ]);
 
   useEffect(() => {
     const applyRemoteCmd = (detail: Record<string, any>) => {
@@ -422,6 +476,7 @@ export function Twin3DStudioPage() {
         const nid = String(detail.node_id);
         h.setSelectedBuilding(null);
         h.setSelectedNodeId(nid);
+        h.setDroneActive(false);
         if (detail.dry_collapse) {
           h.setShowFloodPlane(false);
           h.setShowRain(false);
@@ -434,7 +489,7 @@ export function Twin3DStudioPage() {
         vpRef.current?.focusNode(nid);
         window.setTimeout(() => {
           vpRef.current?.focusNode(nid);
-        }, 420);
+        }, 380);
       } else if (act === 'trigger_disaster') {
         const hz = String(detail.hazard_type || 'flood');
         const origin: FloodOriginMode =
@@ -449,6 +504,7 @@ export function Twin3DStudioPage() {
                   : 'rain_thunder';
         void h.launchDisasterBroadcast(origin);
       } else if (act === 'dry_reset') {
+        h.setShowBreakingNews(false);
         h.setLiveFloodRunning(false);
         h.setPlaying(false);
         h.setContinuousProgress(0);
@@ -462,13 +518,53 @@ export function Twin3DStudioPage() {
         const p = String(detail.preset || 'ANGLE').toUpperCase();
         const mapped: 'iso' | 'top' | 'lowland' | 'horizon' =
           p === 'TOP' ? 'top' : p === 'LOWLAND' ? 'lowland' : p === 'HORIZON' ? 'horizon' : 'iso';
+        h.setDroneActive(false);
+        h.setCameraPreset(mapped);
         vpRef.current?.setPreset(mapped);
+      } else if (act === 'nudge_camera') {
+        h.setDroneActive(false);
+        vpRef.current?.nudgeCamera(detail.nudge || 'zoom_in');
       } else if (act === 'toggle_fullscreen') {
-        h.toggleFullscreen();
+        if (typeof detail.enabled === 'boolean') {
+          h.setIsFullscreen(detail.enabled);
+          if (detail.enabled) h.setDockOpen(true);
+        } else {
+          h.toggleFullscreen();
+        }
+      } else if (act === 'close_breaking_news') {
+        h.setShowBreakingNews(false);
+        if (detail.fullscreen) {
+          h.setIsFullscreen(true);
+          h.setDockOpen(true);
+        }
       } else if (act === 'toggle_drone') {
-        h.setDroneActive((v: boolean) => !v);
+        h.setDroneActive((v: boolean) => (typeof detail.enabled === 'boolean' ? detail.enabled : !v));
       } else if (act === 'toggle_helicopters') {
-        h.setShowHelicopters((v: boolean) => !v);
+        h.setShowHelicopters((v: boolean) => (typeof detail.enabled === 'boolean' ? detail.enabled : !v));
+      } else if (act === 'set_view_mode') {
+        const vm = String(detail.mode || 'damage');
+        const mapped: 'cascade' | 'ai_risk' | 'after_opt' | 'recovery' =
+          vm === 'ai'
+            ? 'ai_risk'
+            : vm === 'protected'
+              ? 'after_opt'
+              : vm === 'recovery'
+                ? 'recovery'
+                : 'cascade';
+        if (mapped === 'after_opt' && !h.optimization) {
+          void h.runOptimization(160);
+        }
+        h.setTwinViewMode(mapped);
+        if (mapped === 'cascade' && useStudioStore.getState().activeStepFilter === -1) {
+          h.setActiveStepFilter('all');
+        }
+      } else if (act === 'toggle_layer') {
+        const layer = String(detail.layer || '');
+        if (layer === 'buildings') h.setShowBuildings((v: boolean) => !v);
+        else if (layer === 'roads') h.setShowRoads((v: boolean) => !v);
+        else if (layer === 'flood') h.setShowFloodPlane((v: boolean) => !v);
+        else if (layer === 'rain') h.setShowRain((v: boolean) => !v);
+        else if (layer === 'links') h.setShowArcs((v: boolean) => !v);
       }
     };
 
@@ -1302,6 +1398,7 @@ export function Twin3DStudioPage() {
                 hideHudOverlays={showBreakingNews}
                 activeNetworkFilter={activeNetworkFilter}
                 onNetworkFilterChange={setActiveNetworkFilter}
+                onCameraPresetChange={setCameraPreset}
                 onTripleTapFullscreen={toggleFullscreen}
               />
 
@@ -1810,21 +1907,39 @@ export function Twin3DStudioPage() {
                     type="button"
                     disabled={loadingSimulation}
                     onClick={async () => {
-                      const nextExplicit = isManualFault
-                        ? scenario.explicit_failed_nodes.filter((id) => id !== selectedNode.node_id)
-                        : [...scenario.explicit_failed_nodes, selectedNode.node_id];
-                      const nextSc = { ...scenario, explicit_failed_nodes: nextExplicit };
+                      const nid = selectedNode.node_id;
+                      const prevExplicit = scenario.explicit_failed_nodes || [];
+                      const prevRestored = scenario.restored_nodes || [];
+                      const nextSc = isNodeOffline
+                        ? {
+                            ...scenario,
+                            explicit_failed_nodes: prevExplicit.filter((id) => id !== nid),
+                            restored_nodes: Array.from(new Set([...prevRestored, nid])),
+                          }
+                        : {
+                            ...scenario,
+                            explicit_failed_nodes: Array.from(new Set([...prevExplicit, nid])),
+                            restored_nodes: prevRestored.filter((id) => id !== nid),
+                          };
+                      setDroneActive(false);
+                      setTwinViewMode('cascade');
+                      setActiveStepFilter('all');
+                      useStudioStore.setState({ activeSequenceState: 5 });
                       setScenario(nextSc);
+                      vpRef.current?.focusNode(nid);
                       await runSimulation(nextSc);
+                      window.setTimeout(() => {
+                        vpRef.current?.focusNode(nid);
+                      }, 320);
                     }}
                     className={`w-full py-2 rounded-xl border font-semibold text-xs transition inline-flex items-center justify-center gap-1.5 ${
-                      isManualFault
-                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-200'
-                        : 'bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-200'
+                      isNodeOffline
+                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-200 hover:bg-emerald-500/25'
+                        : 'bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-200 hover:bg-rose-500/25'
                     }`}
                   >
                     {loadingSimulation ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ShieldAlert className="w-3.5 h-3.5" />}
-                    {isManualFault ? 'Restore This Facility' : 'Check Failure Impact'}
+                    {isNodeOffline ? 'Restore This Facility' : 'Check Failure Impact'}
                   </button>
                 </div>
               )}
@@ -2615,11 +2730,20 @@ export function Twin3DStudioPage() {
         }}
         onWatchLive={() => {
           setShowBreakingNews(false);
-          setShowFloodPlane(true);
+          setShowFloodPlane(floodOrigin !== 'earthquake');
           setLiveFloodRunning(true);
           setPlaying(true);
           setDroneActive(true);
-          setShowRain(floodOrigin === 'rain_thunder');
+          setShowRain(floodOrigin === 'rain_thunder' || floodOrigin === 'cyclone');
+        }}
+        onEnterFullscreen={() => {
+          setShowBreakingNews(false);
+          setIsFullscreen(true);
+          setDockOpen(true);
+          setShowFloodPlane(floodOrigin !== 'earthquake');
+          setLiveFloodRunning(true);
+          setPlaying(true);
+          setShowRain(floodOrigin === 'rain_thunder' || floodOrigin === 'cyclone');
         }}
         onLaunchRelief={async () => {
           setShowBreakingNews(false);

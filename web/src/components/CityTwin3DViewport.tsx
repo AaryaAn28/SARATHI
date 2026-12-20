@@ -51,6 +51,7 @@ export interface CityTwin3DHandle {
   focusNode: (nodeId: string) => void;
   focusWorldPoint: (lon: number, lat: number, elevM?: number, dist?: number, azimuthRad?: number, immediate?: boolean) => void;
   focusCollapsedBuilding: (index?: number) => void;
+  nudgeCamera: (action: 'zoom_in' | 'zoom_out' | 'rotate_left' | 'rotate_right' | 'pan_up' | 'pan_down') => void;
   capturePng: () => string | null;
   getCanvas: () => HTMLCanvasElement | null;
 }
@@ -88,6 +89,7 @@ interface Props {
   hideHudOverlays?: boolean;
   activeNetworkFilter?: string;
   onNetworkFilterChange?: (mode: string) => void;
+  onCameraPresetChange?: (preset: 'iso' | 'top' | 'lowland' | 'horizon') => void;
   onTripleTapFullscreen?: () => void;
 }
 
@@ -166,6 +168,7 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
     hideHudOverlays = false,
     activeNetworkFilter: externalNetFilter,
     onNetworkFilterChange,
+    onCameraPresetChange,
     onTripleTapFullscreen,
   },
   ref,
@@ -361,6 +364,7 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
       ctrl.target.set(-proj.spanX * 0.02, lookY, -proj.spanZ * 0.12);
     }
     ctrl.update();
+    onCameraPresetChange?.(preset);
   };
 
   useImperativeHandle(ref, () => ({
@@ -371,10 +375,11 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
       const ctrl = controlsRef.current;
       const node = twin.nodes.find((n) => n.node_id === nodeId);
       if (!cam || !ctrl || !node) return;
+      cameraFlyTargetRef.current = null;
       const [x, z] = proj.toXZ(node.lon, node.lat);
       const y = proj.toY(node.elevation_m) + 4;
       ctrl.target.set(x, y, z);
-      cam.position.set(x + 44, y + 32, z + 52);
+      cam.position.set(x + 42, y + 30, z + 48);
       ctrl.update();
     },
     focusWorldPoint: (lon: number, lat: number, elevM = 18, dist = 38, azimuthRad = 0.65, immediate = false) => {
@@ -413,6 +418,33 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
       if (!r || !sc || !cam) return null;
       r.render(sc, cam);
       return r.domElement.toDataURL('image/png');
+    },
+    nudgeCamera: (action) => {
+      const cam = cameraRef.current;
+      const ctrl = controlsRef.current;
+      if (!cam || !ctrl) return;
+      cameraFlyTargetRef.current = null;
+      const offset = cam.position.clone().sub(ctrl.target);
+      if (action === 'zoom_in') {
+        offset.multiplyScalar(0.76);
+        if (offset.length() < 18) offset.setLength(18);
+      } else if (action === 'zoom_out') {
+        offset.multiplyScalar(1.32);
+        if (offset.length() > 750) offset.setLength(750);
+      } else if (action === 'rotate_left' || action === 'rotate_right') {
+        const ang = action === 'rotate_left' ? 0.35 : -0.35;
+        offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), ang);
+      } else if (action === 'pan_up' || action === 'pan_down') {
+        const fwd = new THREE.Vector3();
+        cam.getWorldDirection(fwd);
+        fwd.y = 0;
+        if (fwd.lengthSq() > 1e-4) {
+          fwd.normalize().multiplyScalar(action === 'pan_up' ? 36 : -36);
+          ctrl.target.add(fwd);
+        }
+      }
+      cam.position.copy(ctrl.target).add(offset);
+      ctrl.update();
     },
     getCanvas: () => rendererRef.current?.domElement || null,
   }));
@@ -4067,15 +4099,22 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
         !isDryBaseline &&
         (srcSt?.status === 'FAILED' || tgtSt?.status === 'FAILED');
 
+      const isSeveredLink =
+        !isDryBaseline &&
+        !isApproaching &&
+        !showProtection &&
+        !isRecoveryView &&
+        (srcSt?.status === 'FAILED' || tgtSt?.status === 'FAILED');
+
       const baseHex = depColorHex[e.dependency_type] ?? 0x38bdf8;
-      // Preserve true utility colors (Power=Gold, Water=Blue, Fuel=Rose, Drainage=Teal, Road=Orange, Telecom=Purple) & never chop tubes!
-      const arcColor = isRecLink ? 0x06b6d4 : isHighlight ? 0xfacc15 : baseHex;
+      // Preserve true utility colors (Power=Gold, Water=Blue, Fuel=Rose, Drainage=Teal, Road=Orange, Telecom=Purple), highlight severed links crimson red & restored links cyan!
+      const arcColor = isRecLink ? 0x06b6d4 : isSeveredLink ? 0xf43f5e : isHighlight ? 0xfacc15 : baseHex;
       const arcOpacity = !matchesFilter
         ? 0.08
-        : isFocusedLayer || isCascadeLink || isHighlight || isRecLink || isBrokenQuakeLink
+        : isFocusedLayer || isCascadeLink || isHighlight || isRecLink || isBrokenQuakeLink || isSeveredLink
           ? 0.94
           : 0.62;
-      const tubeRadius = isFocusedLayer || isHighlight || isCascadeLink || isBrokenQuakeLink ? 0.88 : !matchesFilter ? 0.16 : 0.44;
+      const tubeRadius = isFocusedLayer || isHighlight || isCascadeLink || isBrokenQuakeLink || isSeveredLink ? 0.90 : !matchesFilter ? 0.16 : 0.44;
 
       const tubeGeom = new THREE.TubeGeometry(curve, 18, tubeRadius, 6, false);
       const tubeMat = new THREE.MeshBasicMaterial({
@@ -4085,16 +4124,16 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
       });
       gArcs.add(new THREE.Mesh(tubeGeom, tubeMat));
 
-      if (isBrokenQuakeLink || isCascadeLink) {
+      if (isBrokenQuakeLink || isCascadeLink || isSeveredLink) {
         const spark = new THREE.Mesh(
-          new THREE.OctahedronGeometry(1.45, 0),
+          new THREE.OctahedronGeometry(1.55, 0),
           new THREE.MeshBasicMaterial({ color: 0xf43f5e }),
         );
         spark.position.copy(curve.getPointAt(0.5));
         gArcs.add(spark);
       }
 
-      if (matchesFilter && (isFocusedLayer || isCascadeLink || isHighlight || isRecLink || idx % 3 === 0)) {
+      if (!isSeveredLink && matchesFilter && (isFocusedLayer || isCascadeLink || isHighlight || isRecLink || idx % 3 === 0)) {
         const pMat = isCascadeLink
           ? pulseMatFail
           : isRecLink

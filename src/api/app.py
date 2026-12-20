@@ -146,6 +146,7 @@ class ScenarioPayload(BaseModel):
     wind_gust_kmh: float = 70.0
     rainfall_mm_24h: float = 210.0
     explicit_failed_nodes: List[str] = Field(default_factory=list)
+    restored_nodes: List[str] = Field(default_factory=list)
     step_hours: float = 2.0
     max_steps: int = 8
 
@@ -227,6 +228,7 @@ def _to_hazard(p: ScenarioPayload) -> HazardScenario:
         wind_gust_kmh=p.wind_gust_kmh,
         rainfall_mm_24h=p.rainfall_mm_24h,
         explicit_failed_nodes=list(p.explicit_failed_nodes),
+        restored_nodes=list(p.restored_nodes),
         step_hours=p.step_hours,
         max_steps=p.max_steps,
     )
@@ -977,13 +979,13 @@ def _collect_pdf_visual_plates(
         except Exception:
             pass
 
-    # Always include model plates generated specifically for the CURRENTLY SELECTED city (never another city's showcase PNGs!)
+    # Include key visual plates for CURRENTLY SELECTED city while keeping response fast (< 1.5s)
     for mode_key, m_title, m_cap in (
-        ("dry", f"{twin.get('city_name', city_id)} — Dry City Layout", "Roads, bridges, colonies, malls, and terrain for this selected city before the flood starts."),
         ("impact", f"{twin.get('city_name', city_id)} — Flood & Outage Impact", "Where water pools and which facilities go offline during this exact scenario."),
         ("protected", f"{twin.get('city_name', city_id)} — With Protection Plan", "Facilities protected by backup generators, flood walls, and backup links."),
+        ("dry", f"{twin.get('city_name', city_id)} — Dry City Layout", "Roads, bridges, colonies, malls, and terrain for this selected city before hazard."),
     ):
-        if len(plates) >= (3 if has_live_canvas else 4):
+        if len(plates) >= (1 if has_live_canvas else 2):
             break
         plate_b64 = generate_city_model_plate_b64(twin, sim, opt, mode=mode_key)
         if plate_b64:
@@ -999,8 +1001,14 @@ def export_pdf_report(payload: PdfExportPayload) -> Dict[str, Any]:
     crit = _CRITICAL_CACHE.get(payload.city_id) or analyze_critical_nodes(twin)
     _CRITICAL_CACHE[payload.city_id] = crit
     opt = optimize_interventions(twin, scen, budget_usd_k=payload.budget_usd_k)
-    ai_pred = ai_service.predict_scenario(twin, scen) if (payload.include_ai and ai_service.is_ready()) else None
-    model_rep = ai_service.get_comparison_report()
+    try:
+        ai_pred = ai_service.predict_scenario(twin, scen) if (payload.include_ai and ai_service.is_ready()) else None
+    except Exception:
+        ai_pred = None
+    try:
+        model_rep = ai_service.get_comparison_report()
+    except Exception:
+        model_rep = {"models": []}
 
     plates: List[Dict[str, str]] = []
     if payload.live_plates:
@@ -1014,37 +1022,59 @@ def export_pdf_report(payload: PdfExportPayload) -> Dict[str, Any]:
             if p.get("b64")
         ][:6]
     if not plates:
-        plates = _collect_pdf_visual_plates(
-            payload.city_id,
-            twin,
-            sim,
-            opt,
-            has_live_canvas=bool(payload.screenshot_png_base64 or payload.live_plates),
-        )
+        try:
+            plates = _collect_pdf_visual_plates(
+                payload.city_id,
+                twin,
+                sim,
+                opt,
+                has_live_canvas=bool(payload.screenshot_png_base64 or payload.live_plates),
+            )
+        except Exception:
+            plates = []
 
     report_id = f"rep_{uuid.uuid4().hex[:10]}"
-    html_str = build_resilience_report_html(
-        report_id=report_id,
-        city_name=_clean_public_map_name(payload.city_id, twin["city_name"]),
-        scenario=payload.scenario.model_dump(),
-        simulation=sim,
-        critical_nodes=crit,
-        optimization=opt,
-        ai_prediction=ai_pred,
-        model_report=model_rep,
-        screenshot_b64=payload.screenshot_png_base64,
-        visual_plates=plates,
+    clean_city = _clean_public_map_name(payload.city_id, twin["city_name"])
+    use_html_pdf = bool(os.environ.get("SARATHI_HTML_PDF", "0").strip() == "1" and not _LOW_MEM)
+    html_str = (
+        build_resilience_report_html(
+            report_id=report_id,
+            city_name=clean_city,
+            scenario=payload.scenario.model_dump(),
+            simulation=sim,
+            critical_nodes=crit,
+            optimization=opt,
+            ai_prediction=ai_pred,
+            model_report=model_rep,
+            screenshot_b64=payload.screenshot_png_base64,
+            visual_plates=plates,
+        )
+        if use_html_pdf
+        else ""
     )
     pdf_path = PROJECT_ROOT / ".cascadetwin_runtime" / "reports" / f"{report_id}.pdf"
-    render_html_to_pdf(html_str, pdf_path)
+    fallback_ctx = {
+        "report_id": report_id,
+        "city_name": clean_city,
+        "scenario": payload.scenario.model_dump(),
+        "simulation": sim,
+        "critical_nodes": crit,
+        "optimization": opt,
+        "ai_prediction": ai_pred,
+        "screenshot_b64": payload.screenshot_png_base64,
+        "visual_plates": plates,
+    }
+    render_html_to_pdf(html_str, pdf_path, fallback_context=fallback_ctx)
     blob_uri, digest = store.put_blob(pdf_path.read_bytes(), ".pdf")
     store.append_provenance(payload.city_id, "PDF_REPORT_EXPORTED", "operator", {"report_id": report_id, "sha256": digest})
+    filename = f"SARATHI_CASCADETWIN_{payload.city_id}_{report_id}.pdf"
     return {
         "report_id": report_id,
-        "filename": f"SARATHI_CASCADETWIN_{payload.city_id}_{report_id}.pdf",
+        "filename": filename,
         "sha256": digest,
         "size_bytes": pdf_path.stat().st_size,
-        "download_url": f"/api/v1/exports/blob/{blob_uri}",
+        "download_url": f"/api/v1/exports/blob/{blob_uri}?download=1&filename={filename}",
+        "inline_url": f"/api/v1/exports/blob/{blob_uri}",
     }
 
 
@@ -1736,7 +1766,11 @@ def export_ue5_city_package(payload: ScenarioPayload) -> Response:
 
 
 @app.get("/api/v1/exports/blob/{blob_path:path}")
-def download_blob(blob_path: str) -> Response:
+def download_blob(
+    blob_path: str,
+    download: bool = Query(False),
+    filename: Optional[str] = Query(None),
+) -> Response:
     try:
         data = store.get_blob(blob_path)
     except Exception:
@@ -1753,7 +1787,12 @@ def download_blob(blob_path: str) -> Response:
         media = "video/mp4"
     else:
         media = "application/octet-stream"
-    return Response(content=data, media_type=media)
+    headers: Dict[str, str] = {}
+    if download or filename:
+        raw_name = Path(filename or blob_path).name
+        safe_name = re.sub(r"[^A-Za-z0-9_.\-]+", "_", raw_name) or "sarathi_export.bin"
+        headers["Content-Disposition"] = f'attachment; filename="{safe_name}"'
+    return Response(content=data, media_type=media, headers=headers)
 
 
 @app.get("/api/v1/tour/screenshots/{filename}")
@@ -1829,6 +1868,15 @@ def _get_or_create_remote_session(session_id: str) -> Dict[str, Any]:
                 "hazard_type": "flood",
                 "simulation_active": False,
                 "camera_preset": "ANGLE",
+                "view_mode": "damage",
+                "drone_active": False,
+                "helicopters_active": False,
+                "show_breaking_news": False,
+                "layers": {"buildings": True, "roads": True, "flood": True, "rain": True, "links": True},
+                "restored_nodes": [],
+                "explicit_failed_nodes": [],
+                "last_pdf_url": None,
+                "last_pdf_filename": None,
                 "summary": {
                     "nodes_failed": 0,
                     "total_nodes": 0,
@@ -1860,6 +1908,15 @@ class RemoteStatePayload(BaseModel):
     hazard_type: Optional[str] = None
     simulation_active: Optional[bool] = None
     camera_preset: Optional[str] = None
+    view_mode: Optional[str] = None
+    drone_active: Optional[bool] = None
+    helicopters_active: Optional[bool] = None
+    show_breaking_news: Optional[bool] = None
+    layers: Optional[Dict[str, bool]] = None
+    restored_nodes: Optional[List[str]] = None
+    explicit_failed_nodes: Optional[List[str]] = None
+    last_pdf_url: Optional[str] = None
+    last_pdf_filename: Optional[str] = None
     summary: Optional[Dict[str, Any]] = None
     nodes: Optional[List[Dict[str, Any]]] = None
     destroyed_nodes: Optional[List[Dict[str, Any]]] = None

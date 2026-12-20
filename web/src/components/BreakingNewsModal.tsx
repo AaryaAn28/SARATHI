@@ -44,6 +44,7 @@ export interface BreakingNewsModalProps {
   elapsedPct: number;
   recommendedAction: string;
   onWatchLive: () => void;
+  onEnterFullscreen?: () => void;
   onLaunchRelief: () => void;
   onSwitchOrigin: (origin: FloodOriginMode) => void;
   onClose: () => void;
@@ -145,6 +146,7 @@ export const BreakingNewsModal: React.FC<BreakingNewsModalProps> = ({
   elapsedPct,
   recommendedAction,
   onWatchLive,
+  onEnterFullscreen,
   onLaunchRelief,
   onSwitchOrigin,
   onClose,
@@ -153,11 +155,35 @@ export const BreakingNewsModal: React.FC<BreakingNewsModalProps> = ({
   const toggleSound = useStudioStore((s) => s.toggleSound);
   const [dronePhaseText, setDronePhaseText] = useState('High Aerial Orbit');
   const [clockText, setClockText] = useState(() => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+  const [autoOpenSec, setAutoOpenSec] = useState<number>(18);
+  const [autoPaused, setAutoPaused] = useState<boolean>(false);
 
   const effectiveKey: Exclude<FloodOriginMode, 'random'> =
     hazardOrigin === 'random' ? (hasCoastalSea ? 'coastal_tsunami' : 'east_river') : hazardOrigin;
   const copy = ORIGIN_COPY[effectiveKey];
   const shortCity = plainCityShortName(cityId, cityName);
+
+  useEffect(() => {
+    if (!open) return;
+    setAutoOpenSec(18);
+    setAutoPaused(false);
+  }, [open, effectiveKey]);
+
+  useEffect(() => {
+    if (!open || autoPaused) return;
+    const id = window.setInterval(() => {
+      setAutoOpenSec((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(id);
+          if (onEnterFullscreen) onEnterFullscreen();
+          else onWatchLive();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [open, autoPaused, onEnterFullscreen, onWatchLive]);
 
   // Sync Breaking News sound with global SarathiSoundEngine (breaking alert -> hazard -> crowd commotion)
   useEffect(() => {
@@ -274,15 +300,23 @@ export const BreakingNewsModal: React.FC<BreakingNewsModalProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-[11px] font-semibold text-white">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white">
             <Compass className="h-3.5 w-3.5 text-white" />
             Drone: {dronePhaseText}
           </span>
           <button
             type="button"
+            onClick={() => setAutoPaused((p) => !p)}
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-amber-500/15 hover:bg-amber-500/25 px-3 py-1.5 text-[11px] font-bold text-amber-100 transition"
+            title="Click to pause or resume automatic Fullscreen 3D Studio launch"
+          >
+            {autoPaused ? 'Auto-3D Paused' : `3D Studio in ${autoOpenSec}s`}
+          </button>
+          <button
+            type="button"
             onClick={toggleSound}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 px-3.5 py-1.5 text-xs font-semibold text-white transition"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-semibold text-white transition"
             title={soundEnabled ? 'Mute all disaster audio' : 'Turn disaster audio on'}
           >
             {!soundEnabled ? <VolumeX className="h-4 w-4 text-rose-300" /> : <Volume2 className="h-4 w-4 text-emerald-300 animate-pulse" />}
@@ -290,11 +324,21 @@ export const BreakingNewsModal: React.FC<BreakingNewsModalProps> = ({
           </button>
           <button
             type="button"
+            onClick={onEnterFullscreen ?? onWatchLive}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white text-[#050507] hover:bg-zinc-200 px-3.5 py-1.5 text-xs font-extrabold shadow-[0_0_16px_rgba(255,255,255,0.4)] transition"
+            title="Exit alert and open Fullscreen 3D City Studio"
+          >
+            <Play className="h-3.5 w-3.5 fill-slate-950" />
+            <span>Fullscreen 3D Studio</span>
+          </button>
+          <button
+            type="button"
             onClick={onClose}
-            className="rounded-full border border-white/25 bg-white/10 hover:bg-red-600/90 p-2 text-white transition"
-            title="Minimize broadcast alert"
+            className="inline-flex items-center gap-1 rounded-full border border-red-300/45 bg-red-600/80 hover:bg-red-500 px-3 py-1.5 text-xs font-bold text-white transition"
+            title="Close Breaking News alert"
           >
             <X className="h-4 w-4" />
+            <span className="hidden md:inline">Exit Alert</span>
           </button>
         </div>
       </div>
@@ -398,19 +442,26 @@ export const BreakingNewsModal: React.FC<BreakingNewsModalProps> = ({
               ))}
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={onWatchLive}
+                onClick={onEnterFullscreen ?? onWatchLive}
                 className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-white text-[#050507] px-3.5 py-2.5 text-xs font-extrabold shadow-[0_0_24px_rgba(255,255,255,0.35)] hover:brightness-95 transition"
               >
                 <Play className="h-3.5 w-3.5 fill-slate-950" />
-                Explore 3D City
+                Fullscreen 3D Studio
+              </button>
+              <button
+                type="button"
+                onClick={onWatchLive}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/30 bg-white/12 px-3 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition"
+              >
+                Normal View
               </button>
               <button
                 type="button"
                 onClick={onLaunchRelief}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300/45 bg-emerald-500/25 px-3.5 py-2.5 text-xs font-bold text-emerald-100 hover:bg-emerald-500/35 transition"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300/45 bg-emerald-500/25 px-3 py-2.5 text-xs font-bold text-emerald-100 hover:bg-emerald-500/35 transition"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Protections

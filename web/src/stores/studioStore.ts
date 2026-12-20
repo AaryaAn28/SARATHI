@@ -124,6 +124,7 @@ const DEFAULT_SCENARIO: ScenarioConfig = {
   wind_gust_kmh: 70.0,
   rainfall_mm_24h: 165.0,
   explicit_failed_nodes: [],
+  restored_nodes: [],
   step_hours: 2.0,
   max_steps: 8,
 };
@@ -266,7 +267,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   setTwinViewMode: (mode) => set({ twinViewMode: mode }),
   setLastScreenshotB64: (b64) => set({ lastScreenshotB64: b64 }),
   exportPdfReport: async () => {
-    const { activeCityId, scenario, lastScreenshotB64, simulation, optimization } = get();
+    const { activeCityId, scenario, lastScreenshotB64, simulation } = get();
     set((s) => ({
       loadingPdf: true,
       autoPdfCaptureActive: true,
@@ -287,25 +288,22 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       if (!simulation || simulation.scenario_id !== scenario.scenario_id) {
         await get().runSimulation();
       }
-      if (!optimization) {
-        await get().runOptimization(160);
-      }
 
-      let handler = getLiveCaptureHandler();
-      if (!handler) {
-        for (let i = 0; i < 40 && !handler; i += 1) {
-          await new Promise((r) => setTimeout(r, 85));
-          handler = getLiveCaptureHandler();
-        }
-      }
-
+      const handler = getLiveCaptureHandler();
       let capturedMain = lastScreenshotB64;
       let capturedPlates: { title: string; caption: string; b64: string }[] = [];
-      if (handler) {
-        const resCap = await handler();
-        if (resCap?.main) capturedMain = resCap.main;
-        if (Array.isArray(resCap?.plates) && resCap.plates.length > 0) {
-          capturedPlates = resCap.plates;
+      if (handler && typeof window !== 'undefined' && window.location.pathname === '/twin') {
+        try {
+          const resCap = await Promise.race([
+            handler(),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2400)),
+          ]);
+          if (resCap?.main) capturedMain = resCap.main;
+          if (Array.isArray(resCap?.plates) && resCap.plates.length > 0) {
+            capturedPlates = resCap.plates;
+          }
+        } catch {
+          // Continue server-side PDF synthesis without stalling UI
         }
       }
 
@@ -317,11 +315,34 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         screenshot_png_base64: capturedMain,
         live_plates: capturedPlates,
       });
+      const rawUrl = String(res.data.download_url || '');
+      const fname = String(res.data.filename || `SARATHI_${activeCityId}.pdf`);
       const rec = {
-        url: res.data.download_url,
-        filename: res.data.filename,
+        url: rawUrl,
+        filename: fname,
         sha256: res.data.sha256,
       };
+      if (typeof window !== 'undefined' && typeof document !== 'undefined' && rawUrl) {
+        try {
+          const fullUrl = rawUrl.startsWith('http') ? rawUrl : `${window.location.origin}${rawUrl}`;
+          const blobRes = await fetch(fullUrl);
+          if (blobRes.ok) {
+            const pdfBlob = await blobRes.blob();
+            const objUrl = URL.createObjectURL(pdfBlob);
+            const link = document.createElement('a');
+            link.href = objUrl;
+            link.download = fname;
+            document.body.appendChild(link);
+            link.click();
+            window.setTimeout(() => {
+              link.remove();
+              URL.revokeObjectURL(objUrl);
+            }, 3000);
+          }
+        } catch {
+          // Fallback link remains clickable inside UI & reports
+        }
+      }
       set((s) => ({
         loadingPdf: false,
         autoPdfCaptureActive: false,

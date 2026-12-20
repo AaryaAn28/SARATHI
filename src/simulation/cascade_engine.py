@@ -59,6 +59,7 @@ class HazardScenario:
     wind_gust_kmh: float = 40.0
     rainfall_mm_24h: float = 20.0
     explicit_failed_nodes: List[str] = field(default_factory=list)
+    restored_nodes: List[str] = field(default_factory=list)
     step_hours: float = 2.0
     max_steps: int = 8
 
@@ -153,6 +154,8 @@ def _evaluate_initial_hazard(
 ) -> Tuple[bool, str, float]:
     """Determines whether a node fails directly at t=0 due to physical hazard exposure."""
     nid = node["node_id"]
+    if nid in scenario.restored_nodes:
+        return False, "Manually restored online via emergency bypass", 0.0
     if nid in scenario.explicit_failed_nodes:
         return True, "Direct manual / target outage trigger", 1.0
 
@@ -487,6 +490,21 @@ def simulate_cascade(
     # Step 0: Direct hazard impact
     step0_failed = []
     for nid, n in node_map.items():
+        if nid in scenario.restored_nodes:
+            inundation_depth[nid] = 0.0
+            status[nid] = "OPERATIONAL"
+            causal_reason[nid] = "Manually restored online via emergency bypass"
+            timeline_events.append({
+                "step": 0,
+                "hour": 0.0,
+                "node_id": nid,
+                "name": node_map[nid].get("name", nid),
+                "sector": node_map[nid]["sector"],
+                "event": "INTERVENTION_RESTORED",
+                "causal_parents": [],
+                "reason": causal_reason[nid],
+            })
+            continue
         failed, reason, depth_m = _evaluate_initial_hazard(n, scenario, rng=rng, stochastic=stochastic)
         inundation_depth[nid] = depth_m
         if failed and not (nid in early_restored and int(n.get("early_restore_step", 99)) == 0):
@@ -530,7 +548,7 @@ def simulate_cascade(
 
         pending_timer_countdown = False
         for nid, n in node_map.items():
-            if status[nid] == "FAILED":
+            if status[nid] == "FAILED" or nid in scenario.restored_nodes:
                 continue
 
             dep_groups = incoming.get(nid, {})

@@ -37,8 +37,6 @@ import { formatShortTime, plainAuditAction, plainCityShortName } from '../lib/pl
 import { soundEngine } from '../lib/soundEngine';
 import { useStudioStore } from '../stores/studioStore';
 import { BrandEmblem, CyberLoadingOverlay } from './CyberHudPrimitives';
-import { PdfAutoCaptureRig } from './PdfAutoCaptureRig';
-import { isStudioCaptureMounted } from '../lib/liveCaptureBridge';
 import { SquashToggle } from './SquashToggle';
 import { CheckmarkDraw } from './motion';
 
@@ -253,6 +251,15 @@ export function Layout() {
           }));
 
         const selNode = s.selectedNodeId ? nodeMap.get(s.selectedNodeId) : null;
+        const liveStudio = ((window as any).__sarathiStudioLive || {}) as Record<string, any>;
+        const viewFallback =
+          s.twinViewMode === 'ai_risk'
+            ? 'ai'
+            : s.twinViewMode === 'after_opt'
+              ? 'protected'
+              : s.twinViewMode === 'recovery'
+                ? 'recovery'
+                : 'damage';
         const res = await publishRemoteState(remoteSessionId, {
           city_id: s.activeCityId,
           city_name: activeCityObj?.name || curTwin?.city_name || s.activeCityId,
@@ -262,6 +269,16 @@ export function Layout() {
           is_fullscreen: document.body.classList.contains('sarathi-studio-fullscreen'),
           hazard_type: s.scenario.hazard_type,
           simulation_active: Boolean(curSim),
+          camera_preset: String(liveStudio.camera_preset || 'ANGLE'),
+          view_mode: String(liveStudio.view_mode || viewFallback),
+          drone_active: Boolean(liveStudio.drone_active),
+          helicopters_active: Boolean(liveStudio.helicopters_active),
+          show_breaking_news: Boolean(liveStudio.show_breaking_news),
+          layers: liveStudio.layers || { buildings: true, roads: true, flood: true, rain: true, links: true },
+          restored_nodes: s.scenario.restored_nodes || [],
+          explicit_failed_nodes: s.scenario.explicit_failed_nodes || [],
+          last_pdf_url: s.lastPdfReport?.url || null,
+          last_pdf_filename: s.lastPdfReport?.filename || null,
           summary: {
             nodes_failed: curSim?.summary?.failed_nodes_count ?? destroyedNodes.length,
             total_nodes: curSim?.summary?.total_nodes ?? (curTwin?.nodes?.length || 0),
@@ -282,8 +299,8 @@ export function Layout() {
     [remoteSessionId],
   );
 
-  // Publish live state whenever city, simulation, sound, theme, selection or route changes
-  const { twin: _rmTwin, simulation: _rmSim, activeCityId: _rmCity, selectedNodeId: _rmSel, theme: _rmTheme } = useStudioStore();
+  // Publish live state whenever city, simulation, sound, theme, selection, route, or studio live flags change
+  const { twin: _rmTwin, simulation: _rmSim, activeCityId: _rmCity, selectedNodeId: _rmSel, theme: _rmTheme, twinViewMode: _rmViewMode, lastPdfReport: _rmPdf } = useStudioStore();
   useEffect(() => {
     void pushDesktopRemoteSnapshot();
   }, [
@@ -294,9 +311,19 @@ export function Layout() {
     _rmCity,
     _rmSel,
     _rmTheme,
+    _rmViewMode,
+    _rmPdf?.url,
     soundEnabled,
     location.pathname,
   ]);
+
+  useEffect(() => {
+    const onStudioSync = () => {
+      void pushDesktopRemoteSnapshot();
+    };
+    window.addEventListener('sarathi-studio-sync', onStudioSync);
+    return () => window.removeEventListener('sarathi-studio-sync', onStudioSync);
+  }, [pushDesktopRemoteSnapshot]);
 
   // Continuous poll for incoming Mobile Master Portal commands + 2s state heartbeat
   useEffect(() => {
@@ -315,14 +342,17 @@ export function Layout() {
             if (act === 'connect' || act === 'open_studio') {
               const target = typeof pl.route === 'string' && pl.route.startsWith('/') ? pl.route : '/twin';
               if (pathnameRef.current !== target) navigateRef.current(target);
+              await pushDesktopRemoteSnapshot({ command_id: cmd.id, action: act, status: 'ok' });
             } else if (act === 'set_sound') {
               s.setSoundEnabled(Boolean(pl.enabled));
               await pushDesktopRemoteSnapshot({ command_id: cmd.id, action: act, status: 'ok' });
             } else if (act === 'set_theme') {
               s.setTheme(pl.theme === 'dark' ? 'dark' : 'light');
+              await pushDesktopRemoteSnapshot({ command_id: cmd.id, action: act, status: 'ok' });
             } else if (act === 'set_city' && pl.city_id) {
               if (pathnameRef.current !== '/twin') navigateRef.current('/twin');
               await s.setActiveCityId(String(pl.city_id));
+              await pushDesktopRemoteSnapshot({ command_id: cmd.id, action: act, city_id: String(pl.city_id) });
             } else if (act === 'collapse_node' && pl.node_id) {
               const nid = String(pl.node_id);
               const nextSc = {
@@ -335,6 +365,7 @@ export function Layout() {
                 wind_gust_kmh: 25,
                 rainfall_mm_24h: 0,
                 explicit_failed_nodes: Array.from(new Set([...(s.scenario.explicit_failed_nodes || []), nid])),
+                restored_nodes: (s.scenario.restored_nodes || []).filter((id) => id !== nid),
               };
               s.setScenario(nextSc);
               s.setSelectedNodeId(nid);
@@ -366,6 +397,7 @@ export function Layout() {
                 wind_gust_kmh: 25,
                 rainfall_mm_24h: 0,
                 explicit_failed_nodes: Array.from(new Set([...(s.scenario.explicit_failed_nodes || []), ...failTargets])),
+                restored_nodes: (s.scenario.restored_nodes || []).filter((id) => id !== nid && !failTargets.includes(id)),
               };
               s.setScenario(nextSc);
               s.setSelectedNodeId(nid);
@@ -382,6 +414,52 @@ export function Layout() {
               await s.runSimulation(nextSc);
               window.dispatchEvent(new CustomEvent('sarathi-remote-cmd', { detail }));
               await pushDesktopRemoteSnapshot({ command_id: cmd.id, action: act, node_id: nid });
+            } else if (act === 'restore_node' && pl.node_id) {
+              const nid = String(pl.node_id);
+              const curTwin = s.twin;
+              const upstream = curTwin ? curTwin.edges.filter((e) => e.target === nid).map((e) => e.source) : [];
+              const clearSet = new Set([nid, ...upstream]);
+              const nextSc = {
+                ...s.scenario,
+                city_id: s.activeCityId,
+                name: `Restored Facility: ${String(pl.node_name || nid)}`,
+                explicit_failed_nodes: (s.scenario.explicit_failed_nodes || []).filter((id) => !clearSet.has(id)),
+                restored_nodes: Array.from(new Set([...(s.scenario.restored_nodes || []), nid, ...upstream])),
+              };
+              s.setScenario(nextSc);
+              s.setSelectedNodeId(nid);
+              s.setTwinViewMode('cascade');
+              s.setActiveStepFilter('all');
+              useStudioStore.setState({ activeSequenceState: 5 });
+              const detail = { action: 'focus_node', node_id: nid, dry_collapse: false, ts: Date.now() };
+              try {
+                window.sessionStorage.setItem('sarathi_pending_remote_cmd', JSON.stringify(detail));
+              } catch {
+                // ignore
+              }
+              if (pathnameRef.current !== '/twin') navigateRef.current('/twin');
+              await s.runSimulation(nextSc);
+              window.dispatchEvent(new CustomEvent('sarathi-remote-cmd', { detail }));
+              await pushDesktopRemoteSnapshot({ command_id: cmd.id, action: act, node_id: nid });
+            } else if (act === 'restore_all') {
+              const nextSc = {
+                ...s.scenario,
+                city_id: s.activeCityId,
+                explicit_failed_nodes: [],
+                restored_nodes: [],
+              };
+              s.setScenario(nextSc);
+              s.resetScenarioToPreset();
+              const detail = { action: 'dry_reset', ts: Date.now() };
+              if (pathnameRef.current !== '/twin') navigateRef.current('/twin');
+              window.dispatchEvent(new CustomEvent('sarathi-remote-cmd', { detail }));
+              await pushDesktopRemoteSnapshot({ command_id: cmd.id, action: act, status: 'ok' });
+            } else if (act === 'run_protection') {
+              if (pathnameRef.current !== '/twin') navigateRef.current('/twin');
+              await s.runOptimization(Number(pl.budget_usd_k || 160));
+              s.setTwinViewMode('after_opt');
+              window.dispatchEvent(new CustomEvent('sarathi-remote-cmd', { detail: { action: 'set_view_mode', mode: 'protected', ts: Date.now() } }));
+              await pushDesktopRemoteSnapshot({ command_id: cmd.id, action: act, status: 'ok' });
             } else {
               const detail = { action: act, ...pl, ts: Date.now() };
               try {
@@ -391,6 +469,9 @@ export function Layout() {
               }
               if (pathnameRef.current !== '/twin') navigateRef.current('/twin');
               window.dispatchEvent(new CustomEvent('sarathi-remote-cmd', { detail }));
+              window.setTimeout(() => {
+                void pushDesktopRemoteSnapshot({ command_id: cmd.id, action: act, status: 'ok' });
+              }, 110);
             }
           }
           await pushDesktopRemoteSnapshot();
@@ -999,7 +1080,7 @@ export function Layout() {
           </div>
         </div>
       )}
-      {autoPdfCaptureActive && !isStudioCaptureMounted() && <PdfAutoCaptureRig />}
+      {/* PdfAutoCaptureRig disabled off-studio to keep report exports instant without second WebGL context stalls */}
     </div>
   );
 }
