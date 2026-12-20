@@ -1,0 +1,13 @@
+name,sector,asset_type,lon,lat,height_m,elevation_m,population_served,flood_wall_m,wind_tolerance_kmh,backup_power_hours,redundancy_level
+Boron Harbor Medical Center,hospital,hospital,85.848,20.278,28.0,14.0,92000,0.8,165.0,10.0,0.65
+Harbor North 132kV Substation,substation,industrial,85.8434,20.281,12.0,18.5,118000,0.55,138.0,3.0,0.42
+Seaport South Substation,substation,industrial,85.8528,20.2752,12.0,23.0,102000,0.55,138.0,3.0,0.42
+Tidal Desalination Intake Pump,water_pump,industrial,85.8544,20.2795,14.0,27.5,88000,0.55,138.0,3.0,0.42
+Harbor Water Filtration Plant,water_treatment,industrial,85.8456,20.2832,16.0,32.0,134000,0.55,138.0,3.0,0.42
+East Breakwater Sluice Pump,wastewater_drainage,industrial,85.8552,20.2734,11.0,14.0,62000,0.55,138.0,3.0,0.42
+Coastal Fiber & 5G Relay Mast,telecom_tower,commercial,85.8425,20.2762,42.0,18.5,74000,0.55,165.0,3.0,0.42
+Port Fire & Marine Rescue Bay,fire_station,civic,85.8502,20.2724,15.0,23.0,54000,0.55,138.0,6.0,0.42
+Waterfront Commercial Galleria,road_hub,commercial,85.8466,20.2746,44.0,27.5,41000,0.55,138.0,3.0,0.42
+Harbor Multimodal Transit Hub,road_hub,civic,85.8495,20.2814,26.0,32.0,46000,0.55,138.0,3.0,0.42
+Seaside Residential Quarter A,road_hub,residential,85.8422,20.2838,24.0,14.0,31000,0.55,138.0,3.0,0.42
+Bayview Residential Quarter B,road_hub,residential,85.8514,20.2842,24.0,18.5,29000,0.55,138.0,3.0,0.42

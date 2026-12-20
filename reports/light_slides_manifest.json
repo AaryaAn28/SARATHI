@@ -1,0 +1,258 @@
+{
+  "slides": [
+    {
+      "num": 1,
+      "filename": "light_01_overview_top.png",
+      "section": "1. Command Centre (Light Mode)",
+      "title": "Overview Command Centre \u2014 Light Mode KPIs & Quick Presets",
+      "what_shown": "Frosted high-contrast light botanical interface showing live simulated infrastructure disruption KPIs (19 of 47 offline, 5,46,711 affected residents, 6 hospitals offline, 584 km\u00b2 twin coverage) with plain-English Simple View enabled.",
+      "what_works_and_limits": "Working: City selector, Light/Dark ink-wipe theme orb, Sound mute orb, History replay, Help guide, 5 hazard scenario presets. Limitation: Values represent deterministic simulation metrics rather than live municipal telemetry feeds.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_01_overview_top.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_01_overview_top.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_01_overview_top.png"
+    },
+    {
+      "num": 2,
+      "filename": "light_02_overview_upload_evidence.png",
+      "section": "1. Command Centre (Light Mode)",
+      "title": "Overview Upload Dropzone & Real Public Hazard Evidence",
+      "what_shown": "Mid-page Overview displaying drag-and-drop GeoJSON/CSV custom city builder alongside regional flood/cyclone/wind datasets grounded in public inventories.",
+      "what_works_and_limits": "Working: 1-Click Demo Upload, Sample GeoJSON downloader, scenario preset runners, and cross-links to Repair Plan, AI Check, and Data Sources.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_02_overview_upload_evidence.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_02_overview_upload_evidence.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_02_overview_upload_evidence.png"
+    },
+    {
+      "num": 3,
+      "filename": "light_03_studio_dry_cerulean_sky.png",
+      "section": "2. Krypton 3D Studio (Light Mode)",
+      "title": "Krypton 3D Studio \u2014 Light Mode Dry Metropolis & Cerulean Sky",
+      "what_shown": "Full 3D urban digital twin under clear azure daytime sky with volumetric clouds, continuous utility distribution arcs, animated road traffic circuits, and real map inventory (23.5 x 24.9 km, 47 utilities, 18,913 buildings, 15,433 road corridors).",
+      "what_works_and_limits": "Working: All layer toggles (Ground, Buildings, Roads, Rivers, Flood Water, People Heat, Supply Links), 4 color filters (Real, Vivid, Classic, Bold), Camera presets, and zero intrusive audio on opening.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_03_studio_dry_cerulean_sky.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_03_studio_dry_cerulean_sky.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_03_studio_dry_cerulean_sky.png"
+    },
+    {
+      "num": 4,
+      "filename": "light_04_studio_building_click.png",
+      "section": "2. Krypton 3D Studio (Light Mode)",
+      "title": "3D Building Selection & Power Feeder Trace (Light Mode)",
+      "what_shown": "Clicking directly on an arbitrary structure highlights it on the canvas and opens its ground elevation, floor count, structure height, connected feeder hub, and operational supply status in the right drawer.",
+      "what_works_and_limits": "Working: Raycast picking across all 18,913 rendered buildings; Zoom Here camera glide; Inspect Utility Hub jump; double-click street zoom; triple-click fullscreen.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_04_studio_building_click.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_04_studio_building_click.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_04_studio_building_click.png"
+    },
+    {
+      "num": 5,
+      "filename": "light_05_studio_fullscreen_light_dock.png",
+      "section": "2. Krypton 3D Studio (Light Mode)",
+      "title": "Fullscreen Studio \u2014 Light Glassmorphism Control Dock",
+      "what_shown": "Triple-tapping or clicking Fullscreen expands 3D Studio borderlessly with legible dark-text light glassmorphism controls across filters, cameras, layer toggles, and link channels.",
+      "what_works_and_limits": "Working: Every hazard switcher, Start Disaster button, Dry Reset, layer switch, and link filter operates directly inside Fullscreen mode.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_05_studio_fullscreen_light_dock.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_05_studio_fullscreen_light_dock.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_05_studio_fullscreen_light_dock.png"
+    },
+    {
+      "num": 6,
+      "filename": "light_09_neon_coastal_dry_light.png",
+      "section": "3. Breaking News Alert System (Live Broadcast Showcase)",
+      "title": "Neon Coastal Harbor \u2014 Sandy Beachfront Dry Map (Light Mode)",
+      "what_shown": "Light Mode coastal geography archetype showing sandy coastline, palm clusters, ocean horizon, coastal towers, and elevated bridges.",
+      "what_works_and_limits": "Working: Sea Tsunami Wave option becomes enabled specifically when coastal ocean bathymetry is present.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_09_neon_coastal_dry_light.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_09_neon_coastal_dry_light.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_09_neon_coastal_dry_light.png"
+    },
+    {
+      "num": 7,
+      "filename": "light_10_breaking_news_tsunami.png",
+      "section": "3. Breaking News Alert System (Live Broadcast Showcase)",
+      "title": "Breaking News Broadcast \u2014 Coastal Sea Tsunami Wave Alert",
+      "what_shown": "Coastal Sea Wave Alert triggered on Neon Harbor displaying advancing tsunami crest over sandy shore beneath the live Breaking News glassmorphism broadcast panel.",
+      "what_works_and_limits": "Working: Ocean wave inundation rises dynamically across coastal low-elevation facilities and seaside bridges.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_10_breaking_news_tsunami.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_10_breaking_news_tsunami.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_10_breaking_news_tsunami.png"
+    },
+    {
+      "num": 8,
+      "filename": "light_11_studio_cyclone_active_light.png",
+      "section": "2. Krypton 3D Studio (Light Mode)",
+      "title": "Severe Cyclone Active \u2014 Wind Streaks & Roadblocks (Light Mode)",
+      "what_shown": "Light Mode 3D viewport showing dark storm sky, diagonal gusting wind ribbons, felled roadside trees cutting transport corridors, and plain-English causal failure reason in the inspector.",
+      "what_works_and_limits": "Working: Rain/Wind streaks, treefall corridor blockers, and causal outage propagation work end-to-end.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_11_studio_cyclone_active_light.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_11_studio_cyclone_active_light.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_11_studio_cyclone_active_light.png"
+    },
+    {
+      "num": 9,
+      "filename": "light_12_studio_earthquake_collapse_light.png",
+      "section": "2. Krypton 3D Studio (Light Mode)",
+      "title": "Major Earthquake \u2014 Watch Collapse Focus & Fault Links (Light Mode)",
+      "what_shown": "Watch Collapse camera zooms straight onto structurally collapsed buildings with ground fissure cracks and rising dust clouds while keeping continuous utility cables and fault markers legible in Light Mode.",
+      "what_works_and_limits": "Working: Rapid collapse physics (<0.85s), ground fractures, dust plumes, and seismic causal inspection.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_12_studio_earthquake_collapse_light.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_12_studio_earthquake_collapse_light.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_12_studio_earthquake_collapse_light.png"
+    },
+    {
+      "num": 10,
+      "filename": "light_13_studio_protection_shields_light.png",
+      "section": "2. Krypton 3D Studio (Light Mode)",
+      "title": "With Protection Plan \u2014 3D Emerald & Gold Shields (Light Mode)",
+      "what_shown": "Displays optimizer-selected protective barriers and mobile generators directly atop protected stations alongside before/after facility and citizen savings banner.",
+      "what_works_and_limits": "Working: Only optimizer-chosen MILP interventions receive active 3D shields; Protection Profit panel quantifies saved residents.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_13_studio_protection_shields_light.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_13_studio_protection_shields_light.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_13_studio_protection_shields_light.png"
+    },
+    {
+      "num": 11,
+      "filename": "light_14_studio_rtx_stills_light.png",
+      "section": "2. Krypton 3D Studio (Light Mode)",
+      "title": "RTX Stills (5) \u2014 Zoomed Main Source Evidence Gallery (Light Mode)",
+      "what_shown": "Automated 5-angle gallery zoomed directly onto the main failing source hub, downstream domino hospital, flooded bridge corridor, panoramic skyline, and protected station in Light Mode.",
+      "what_works_and_limits": "Working: Refresh Live Stills shifts camera azimuths for new angles; clicking any still opens lightbox or downloads PNG.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_14_studio_rtx_stills_light.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_14_studio_rtx_stills_light.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_14_studio_rtx_stills_light.png"
+    },
+    {
+      "num": 12,
+      "filename": "light_15_upload_studio_light.png",
+      "section": "4. Data Ingestion & Dependency Analysis (Light Mode)",
+      "title": "Upload & Build 3D City Workspace (Light Mode)",
+      "what_shown": "Dataset requirement checklist (GeoJSON/CSV, min 3 facilities, valid lon/lat, name & sector columns) with 4 ready-to-download starter cities (Boron, Cobalt, Radium CSV, Iridium) in crisp Light Mode.",
+      "what_works_and_limits": "Working: Upfront schema validator rejects malformed coordinates cleanly; passing uploads build terrain, classify malls/colonies/bridges, generate 20 stress scenarios, and auto-redirect to /twin.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_15_upload_studio_light.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_15_upload_studio_light.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_15_upload_studio_light.png"
+    },
+    {
+      "num": 13,
+      "filename": "light_16_district_focus_light.png",
+      "section": "4. Data Ingestion & Dependency Analysis (Light Mode)",
+      "title": "District Focus \u2014 Sub-District & Bounding Box Builder (Light Mode)",
+      "what_shown": "Independent district cards and optional lat/lon bounding box extractor rendered in Light Mode.",
+      "what_works_and_limits": "Working: Selecting any district card constructs a localized high-density sub-twin directly into Krypton 3D Studio.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_16_district_focus_light.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_16_district_focus_light.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_16_district_focus_light.png"
+    },
+    {
+      "num": 14,
+      "filename": "light_17_asset_connections_3d_light.png",
+      "section": "4. Data Ingestion & Dependency Analysis (Light Mode)",
+      "title": "Asset Connections \u2014 Sector Shapes & Critical Hubs (Light Mode)",
+      "what_shown": "Interactive 3D Dependency Graph showing distinct facility shapes (Hospital +Cross, Gold Substation Crystal, Fuel Cylinder, Water Tank, Telecom Cone) with Green/Amber/Red rings and Most Critical Facilities ranking table in Light Mode.",
+      "what_works_and_limits": "Working: Filter by Online/Backup/Offline, add custom redundant backup feeders, or click any hub to trace downstream cascades.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_17_asset_connections_3d_light.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_17_asset_connections_3d_light.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_17_asset_connections_3d_light.png"
+    },
+    {
+      "num": 15,
+      "filename": "light_18_disaster_simulator_light.png",
+      "section": "4. Data Ingestion & Dependency Analysis (Light Mode)",
+      "title": "Disaster Simulator \u2014 Hazard Sliders & Domino Wave Timeline (Light Mode)",
+      "what_shown": "Full Light Mode view of custom flood elevation, surge depth, 24h rainfall, cyclone wind speed, manual building outage buttons, public service breakdown bars, and chronological domino failure timeline.",
+      "what_works_and_limits": "Working: Every slider recomputes physical threshold breaches and downstream multi-hop failures dynamically.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_18_disaster_simulator_light.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_18_disaster_simulator_light.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_18_disaster_simulator_light.png"
+    },
+    {
+      "num": 16,
+      "filename": "light_19_ai_simple_summary_light.png",
+      "section": "5. AI Model Results & Evaluation Proof (Light Mode)",
+      "title": "AI Risk Calculator \u2014 Plain-English Simple View Results (Light Mode)",
+      "what_shown": "Light Mode AI Risk Calculator summary cards (19 Places Very Likely to Fail, 100% Prediction Accuracy matching city tests, 84% Certainty, 5,67,118 Residents Affected) above the Building-by-Building Forecast table translating GNN+Ensemble predictions into clear English reasons.",
+      "what_works_and_limits": "Working: Filter chips switch between All Buildings, High Risk (>=70%), and Borderline Cases.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_19_ai_simple_summary_light.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_19_ai_simple_summary_light.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_19_ai_simple_summary_light.png"
+    },
+    {
+      "num": 17,
+      "filename": "light_20_ai_simple_scrolled_table_light.png",
+      "section": "5. AI Model Results & Evaluation Proof (Light Mode)",
+      "title": "AI Building-by-Building Forecast \u2014 Opaque Light Sticky Header",
+      "what_shown": "Scrolled Building-by-Building table in Light Mode proving clean opaque white sticky column header alignment and crisp plain-English risk causes per substation, water plant, pump station, and hospital.",
+      "what_works_and_limits": "Working: Eliminates table scroll overlap while surfacing actionable facility outage probabilities.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_20_ai_simple_scrolled_table_light.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_20_ai_simple_scrolled_table_light.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_20_ai_simple_scrolled_table_light.png"
+    },
+    {
+      "num": 18,
+      "filename": "light_21_ai_expert_benchmarks_top.png",
+      "section": "5. AI Model Results & Evaluation Proof (Light Mode)",
+      "title": "AI Model Results (Expert View) \u2014 7-Model Unseen-City Benchmark Table",
+      "what_shown": "Expert Validation Panel displaying strict unseen-city split evaluation (367 train / 86 val / 87 locked test cities = 40,504 unseen test nodes across 696 scenarios on NVIDIA GeForce RTX 4050) and full side-by-side comparison table across all 7 trained classifiers (Meta-Stacked Calibrated Ensemble reaching 97.27% accuracy, 0.9969 ROC-AUC, 0.9985 PR-AUC, 0.9937 cascade-only ROC-AUC; CascadeGNN-JK 5-Hop GATv2+SAGE reaching 97.23% accuracy and 0.9967 ROC-AUC in 99.57 ms).",
+      "what_works_and_limits": "Working: Transparently exposes exact metrics across both full graph nodes and cascade-only non-directly-hit nodes; Limitation: Trained on synthetic generated city topologies calibrated to real DEM/OSM distributions.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_21_ai_expert_benchmarks_top.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_21_ai_expert_benchmarks_top.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_21_ai_expert_benchmarks_top.png"
+    },
+    {
+      "num": 19,
+      "filename": "light_22_ai_expert_regressors_weights.png",
+      "section": "5. AI Model Results & Evaluation Proof (Light Mode)",
+      "title": "AI Model Results \u2014 Validation Stack Weights & Impact Regressors",
+      "what_shown": "Shows validation-selected ensemble stacking weights (CascadeGNN 51.22%, LightGBM 46.20%, PyTorch Residual MLP 2.58%), Scenario Impact Regressors (Service Disruption % GNN+Topology Ensemble R\u00b2=0.9327, MAE=2.88%), and top XGBoost engineered drivers.",
+      "what_works_and_limits": "Working: Stacked calibrator trained strictly on held-out validation logits prevents overfitting.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_22_ai_expert_regressors_weights.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_22_ai_expert_regressors_weights.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_22_ai_expert_regressors_weights.png"
+    },
+    {
+      "num": 20,
+      "filename": "light_23_ai_expert_feature_drivers_leakage.png",
+      "section": "5. AI Model Results & Evaluation Proof (Light Mode)",
+      "title": "AI Model Results \u2014 Top Feature Drivers & Zero-Leakage Audit",
+      "what_shown": "Top engineered physical & graph drivers (eng_topo_risk_5hop 40.6%, eng_backup_exhaustion_risk 8.8%, eng_spof_power_reach 6.2%, eng_hop_decay_reach 6.1%, is_direct_t0_failure 5.9%) alongside explicit Zero Data Leakage Audit (all post-simulation outcome columns excluded from inputs).",
+      "what_works_and_limits": "Working: Verifies 74 node + 35 scenario features are strictly pre-simulation at t=0.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_23_ai_expert_feature_drivers_leakage.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_23_ai_expert_feature_drivers_leakage.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_23_ai_expert_feature_drivers_leakage.png"
+    },
+    {
+      "num": 21,
+      "filename": "light_24_protection_planner_light.png",
+      "section": "6. Optimization, Human Impact & Datasets (Light Mode)",
+      "title": "Protection Planner \u2014 MILP Optimization & Before/After Divider (Light Mode)",
+      "what_shown": "Light Mode Protection Planner displaying HiGHS MILP budget summary ($135k of $160k budget saving +4,17,365 citizens & +13 facilities, 35% drop in disruption), Before vs After drag divider, prioritized step cards, and full evaluated action matrix.",
+      "what_works_and_limits": "Working: Exact 0-1 knapsack optimization; interactive drag handle glides between baseline losses and recommended protection outcomes.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_24_protection_planner_light.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_24_protection_planner_light.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_24_protection_planner_light.png"
+    },
+    {
+      "num": 22,
+      "filename": "light_25_people_and_reports_light.png",
+      "section": "6. Optimization, Human Impact & Datasets (Light Mode)",
+      "title": "People & Reports \u2014 Human Impact & 60-Run Weather Uncertainty (Light Mode)",
+      "what_shown": "Light Mode citizen impact metrics (5,46,711 affected residents, 6 hospitals offline, 66.7% drinking water loss), Monte Carlo 60-storm boundary uncertainty range (518k-820k hit, 64% Weather Prediction Clarity), and one-click Export PDF/CSV/GeoJSON/Mail bar.",
+      "what_works_and_limits": "Working: Quantifies boundary-uncertain nodes; Export PDF simulates peak disaster, captures zoomed evidence photos, builds plain-English report, and resets.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_25_people_and_reports_light.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_25_people_and_reports_light.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_25_people_and_reports_light.png"
+    },
+    {
+      "num": 23,
+      "filename": "light_26_datasets_catalog_preview_light.png",
+      "section": "6. Optimization, Human Impact & Datasets (Light Mode)",
+      "title": "City Data & Maps \u2014 70 Cataloged Datasets & Live Sample Inspector (Light Mode)",
+      "what_shown": "Light Mode Dataset Library (15 Weather & Flood files, 17 Maps & Elevation files, 6 Utility Benchmarks, 1,165 MB total) with live row preview table open on the right.",
+      "what_works_and_limits": "Working: Clearly labels Real Public Data, Processed Real Data, Engineering Benchmarks, and Simulation Labels with starter test kit buttons.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_26_datasets_catalog_preview_light.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_26_datasets_catalog_preview_light.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_26_datasets_catalog_preview_light.png"
+    }
+  ],
+  "errors": []
+}

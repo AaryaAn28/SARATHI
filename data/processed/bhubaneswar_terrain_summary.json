@@ -1,0 +1,22 @@
+{
+  "bbox": [
+    85.68,
+    20.14,
+    85.98,
+    20.54
+  ],
+  "copernicus_dem_shape": [
+    1440,
+    1080
+  ],
+  "copernicus_min_m": 3.5,
+  "copernicus_max_m": 190.92835998535156,
+  "copernicus_mean_m": 30.361059188842773,
+  "copernicus_p10_low_lying_m": 11.973150253295898,
+  "mean_slope_deg": 2.0613887310028076,
+  "srtm_min_m": -34.0,
+  "srtm_max_m": 193.0,
+  "cop_minus_srtm_mean_m": -2.6246464252471924,
+  "cop_minus_srtm_rmse_m": 3.5504260063171387,
+  "dsm_vs_dtm_note": "Copernicus GLO-30 is a Digital Surface Model (DSM) reflecting Earth surface including buildings/vegetation, NOT bare-earth DTM; SRTM is C-band radar DSM."
+}

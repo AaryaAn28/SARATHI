@@ -1,0 +1,13 @@
+name,sector,asset_type,lon,lat,height_m,elevation_m,population_served,flood_wall_m,wind_tolerance_kmh,backup_power_hours,redundancy_level
+Cobalt Ridge Trauma Hospital,hospital,hospital,85.8324,20.2944,26.0,14.0,78000,0.8,165.0,10.0,0.65
+Alpine Hydro Main Substation,substation,industrial,85.8268,20.2994,13.0,18.5,108000,0.55,138.0,3.0,0.42
+Lower Valley 132kV Transformer,substation,industrial,85.8366,20.2908,12.0,23.0,94000,0.55,138.0,3.0,0.42
+Highland Spring Water Reservoir,water_treatment,industrial,85.8284,20.2902,18.0,27.5,112000,0.55,138.0,3.0,0.42
+Gorge Pressure Booster Pump,water_pump,industrial,85.8376,20.2982,14.0,32.0,76000,0.55,138.0,3.0,0.42
+Storm Runoff Basin Gate,wastewater_drainage,industrial,85.8388,20.2935,10.0,14.0,52000,0.55,138.0,3.0,0.42
+Summit Emergency Telemetry Tower,telecom_tower,commercial,85.8258,20.2962,46.0,18.5,68000,0.55,165.0,3.0,0.42
+Mountain Search & Fire Depot,fire_station,civic,85.8302,20.3004,16.0,23.0,48000,0.55,138.0,6.0,0.42
+Cobalt Ridge Commercial Plaza,road_hub,commercial,85.834,20.2996,36.0,27.5,34000,0.55,138.0,3.0,0.42
+Terrace Rail & Viaduct Station,road_hub,civic,85.8348,20.2928,22.0,32.0,42000,0.55,138.0,3.0,0.42
+Upper Crest Homes Block,road_hub,residential,85.8264,20.2926,20.0,14.0,27000,0.55,138.0,3.0,0.42
+Foothill Apartments Colony,road_hub,residential,85.8372,20.3008,22.0,18.5,30000,0.55,138.0,3.0,0.42

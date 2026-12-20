@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="100%" height="320">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050814"/>
+      <stop offset="45%" stop-color="#0a1628"/>
+      <stop offset="100%" stop-color="#071f2e"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+    <linearGradient id="waveGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.02"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Deep Space / Digital Twin Grid -->
+  <rect width="1200" height="320" rx="18" fill="url(#bgGrad)"/>
+  <g stroke="#38bdf8" stroke-opacity="0.08" stroke-width="1">
+    <line x1="0" y1="64" x2="1200" y2="64"/>
+    <line x1="0" y1="128" x2="1200" y2="128"/>
+    <line x1="0" y1="192" x2="1200" y2="192"/>
+    <line x1="0" y1="256" x2="1200" y2="256"/>
+    <line x1="150" y1="0" x2="150" y2="320"/>
+    <line x1="300" y1="0" x2="300" y2="320"/>
+    <line x1="450" y1="0" x2="450" y2="320"/>
+    <line x1="600" y1="0" x2="600" y2="320"/>
+    <line x1="750" y1="0" x2="750" y2="320"/>
+    <line x1="900" y1="0" x2="900" y2="320"/>
+    <line x1="1050" y1="0" x2="1050" y2="320"/>
+  </g>
+
+  <!-- Animated Flood / Telemetry Sine Wave -->
+  <path fill="url(#waveGrad)" d="M0,255 C200,215 360,295 600,245 C840,195 1000,285 1200,240 L1200,320 L0,320 Z">
+    <animate attributeName="d" dur="7s" repeatCount="indefinite"
+      values="
+        M0,255 C200,215 360,295 600,245 C840,195 1000,285 1200,240 L1200,320 L0,320 Z;
+        M0,240 C220,285 400,205 600,255 C800,300 980,215 1200,255 L1200,320 L0,320 Z;
+        M0,255 C200,215 360,295 600,245 C840,195 1000,285 1200,240 L1200,320 L0,320 Z
+      "/>
+  </path>
+
+  <!-- Animated Cascading Network Arcs (Right Showcase Cluster) -->
+  <g fill="none" stroke-width="2.4" filter="url(#glow)">
+    <path d="M845,105 Q925,55 1005,115" stroke="#fbbf24" stroke-dasharray="8 8">
+      <animate attributeName="stroke-dashoffset" from="64" to="0" dur="2.2s" repeatCount="indefinite"/>
+    </path>
+    <path d="M845,105 Q915,175 965,210" stroke="#38bdf8" stroke-dasharray="8 8">
+      <animate attributeName="stroke-dashoffset" from="64" to="0" dur="2.8s" repeatCount="indefinite"/>
+    </path>
+    <path d="M1005,115 Q1075,145 1095,215" stroke="#f43f5e" stroke-dasharray="6 6">
+      <animate attributeName="stroke-dashoffset" from="48" to="0" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <path d="M965,210 Q1035,230 1095,215" stroke="#34d399" stroke-dasharray="6 6">
+      <animate attributeName="stroke-dashoffset" from="48" to="0" dur="2.4s" repeatCount="indefinite"/>
+    </path>
+  </g>
+
+  <!-- Pulsing Infrastructure Nodes -->
+  <g filter="url(#glow)">
+    <circle cx="845" cy="105" r="14" fill="#fbbf24" fill-opacity="0.22" stroke="#fbbf24" stroke-width="2">
+      <animate attributeName="r" values="13;18;13" dur="2.6s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="845" cy="105" r="6" fill="#fbbf24"/>
+
+    <circle cx="1005" cy="115" r="14" fill="#f43f5e" fill-opacity="0.24" stroke="#f43f5e" stroke-width="2">
+      <animate attributeName="r" values="14;20;14" dur="1.9s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="1005" cy="115" r="6" fill="#f43f5e"/>
+
+    <circle cx="965" cy="210" r="13" fill="#38bdf8" fill-opacity="0.22" stroke="#38bdf8" stroke-width="2">
+      <animate attributeName="r" values="12;17;12" dur="2.3s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="965" cy="210" r="5.5" fill="#38bdf8"/>
+
+    <circle cx="1095" cy="215" r="13" fill="#34d399" fill-opacity="0.24" stroke="#34d399" stroke-width="2">
+      <animate attributeName="r" values="13;18;13" dur="2.1s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="1095" cy="215" r="6" fill="#34d399"/>
+  </g>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#cbd5e1" text-anchor="middle">
+    <text x="845" y="138">Substation T0</text>
+    <text x="1005" y="90">Water Pump</text>
+    <text x="965" y="242">Hospital Feed</text>
+    <text x="1095" y="246">Protected Hub</text>
+  </g>
+
+  <!-- Title & Subtitle Typography -->
+  <rect x="64" y="54" width="290" height="26" rx="13" fill="#0ea5e9" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.45"/>
+  <text x="209" y="71" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" letter-spacing="1.6" fill="#7dd3fc" text-anchor="middle">DIS04 &bull; 3D INFRASTRUCTURE TWIN</text>
+
+  <text x="64" y="136" font-family="Segoe UI, Arial, sans-serif" font-size="54" font-weight="900" letter-spacing="3" fill="url(#accentGrad)">S.A.R.A.T.H.I</text>
+  <text x="66" y="170" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="600" fill="#f8fafc">Smart Disaster Infrastructure Dependency Analyzer &amp; CASCADETWIN Engine</text>
+
+  <text x="66" y="205" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#94a3b8">Physics Cascade Simulator &bull; 5-Hop GATv2 GNN Ensemble (0.9969 ROC-AUC) &bull; HiGHS MILP Optimizer</text>
+
+  <!-- Animated KPI Strip -->
+  <g transform="translate(64, 232)" font-family="Segoe UI, Arial, sans-serif">
+    <rect x="0" y="0" width="160" height="44" rx="9" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.4"/>
+    <text x="14" y="20" font-size="15" font-weight="800" fill="#38bdf8">97.27% Acc</text>
+    <text x="14" y="36" font-size="10.5" fill="#94a3b8">40,504 Test Nodes</text>
+
+    <rect x="174" y="0" width="168" height="44" rx="9" fill="#0f172a" stroke="#34d399" stroke-opacity="0.4"/>
+    <text x="188" y="20" font-size="15" font-weight="800" fill="#34d399">HiGHS MILP</text>
+    <text x="188" y="36" font-size="10.5" fill="#94a3b8">Exact Budget Plan</text>
+
+    <rect x="356" y="0" width="176" height="44" rx="9" fill="#0f172a" stroke="#fbbf24" stroke-opacity="0.4"/>
+    <text x="370" y="20" font-size="15" font-weight="800" fill="#fbbf24">6 Utility Links</text>
+    <text x="370" y="36" font-size="10.5" fill="#94a3b8">Flood / Cyclone / Quake</text>
+
+    <rect x="546" y="0" width="176" height="44" rx="9" fill="#0f172a" stroke="#f43f5e" stroke-opacity="0.4"/>
+    <text x="560" y="20" font-size="15" font-weight="800" fill="#fb7185">Live 3D + PDF</text>
+    <text x="560" y="36" font-size="10.5" fill="#94a3b8">Render &amp; Docker Ready</text>
+  </g>
+</svg>

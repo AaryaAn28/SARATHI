@@ -1,0 +1,13 @@
+name,sector,asset_type,lon,lat,height_m,elevation_m,population_served,flood_wall_m,wind_tolerance_kmh,backup_power_hours,redundancy_level
+Radium Central Medical Campus,hospital,hospital,85.845,20.282,30.0,14.0,96000,0.8,165.0,10.0,0.65
+Metro North 220kV Substation,substation,industrial,85.8495,20.2795,12.0,18.5,124000,0.55,138.0,3.0,0.42
+Downtown Elevated Water Tower,water_pump,industrial,85.8408,20.2852,26.0,23.0,95000,0.55,138.0,3.0,0.42
+Metro Filtration & Pump Hub,water_treatment,industrial,85.8512,20.2862,15.0,27.5,136000,0.55,138.0,3.0,0.42
+Grand Galleria Commercial Tower,road_hub,commercial,85.8428,20.2782,48.0,32.0,42000,0.55,138.0,3.0,0.42
+Central Civic & School Complex,road_hub,civic,85.8468,20.2868,22.0,14.0,36000,0.55,138.0,3.0,0.42
+Core Fiber & 5G Switching Mast,telecom_tower,commercial,85.8392,20.2805,42.0,18.5,79000,0.55,165.0,3.0,0.42
+Central Fire & Rescue Headquarters,fire_station,civic,85.8478,20.2765,15.0,23.0,56000,0.55,138.0,6.0,0.42
+Residency Commons North,road_hub,residential,85.8398,20.2882,24.0,27.5,32000,0.55,138.0,3.0,0.42
+Residency Commons South,road_hub,residential,85.8508,20.2768,24.0,32.0,31000,0.55,138.0,3.0,0.42
+Radium Multimodal Transit Hub,road_hub,commercial,85.8438,20.2842,34.0,14.0,49000,0.55,138.0,3.0,0.42
+Stormwater Flood Relief Pump,wastewater_drainage,industrial,85.8522,20.2808,11.0,18.5,61000,0.55,138.0,3.0,0.42

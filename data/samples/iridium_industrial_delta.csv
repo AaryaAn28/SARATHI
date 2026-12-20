@@ -1,0 +1,13 @@
+name,sector,asset_type,lon,lat,height_m,elevation_m,population_served,flood_wall_m,wind_tolerance_kmh,backup_power_hours,redundancy_level
+Iridium Thermal Power Unit,power_plant,commercial,85.862,20.268,34.0,14.0,128000,0.8,165.0,3.0,0.42
+Delta Primary Grid Substation,substation,industrial,85.858,20.265,12.0,18.5,99000,0.55,138.0,3.0,0.42
+East Industrial Substation,substation,industrial,85.867,20.271,12.0,23.0,86000,0.55,138.0,3.0,0.42
+Sluice Flood Drainage Station,wastewater_drainage,industrial,85.865,20.263,10.0,27.5,64000,0.55,138.0,3.0,0.42
+Industrial Water Clarifier Plant,water_treatment,industrial,85.859,20.272,14.0,32.0,79000,0.55,138.0,3.0,0.42
+Trauma Emergency Medical Hub,hospital,hospital,85.856,20.27,24.0,14.0,68000,0.8,165.0,10.0,0.65
+5G Grid Telemetry Tower,telecom_tower,commercial,85.863,20.274,38.0,18.5,52000,0.55,165.0,3.0,0.42
+Hazardous Response Fire Bay,fire_station,civic,85.857,20.262,14.0,23.0,44000,0.55,138.0,6.0,0.42
+Logistics Tech Tower Alpha,road_hub,commercial,85.866,20.274,42.0,27.5,28000,0.55,138.0,3.0,0.42
+Delta Workforce Housing Block,road_hub,residential,85.855,20.273,22.0,32.0,34000,0.55,138.0,3.0,0.42
+Delta Water Booster Station,water_pump,industrial,85.8682,20.2662,13.0,14.0,71000,0.55,138.0,3.0,0.42
+Cargo Corridor Bridge Hub,road_hub,civic,85.8605,20.2635,20.0,18.5,37000,0.55,138.0,3.0,0.42

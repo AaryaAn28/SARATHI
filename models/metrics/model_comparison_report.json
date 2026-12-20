@@ -1,0 +1,291 @@
+{
+  "evaluation_protocol": {
+    "split_isolation": "Strictly grouped by unseen synthetic city graph ID (zero overlap across 367 train / 86 val / 87 locked test cities)",
+    "train_nodes": 177144,
+    "val_nodes": 41040,
+    "test_nodes": 40504,
+    "train_scenarios": 2936,
+    "val_scenarios": 688,
+    "test_scenarios": 696,
+    "num_node_features": 74,
+    "num_scenario_features": 35,
+    "cuda_device": "NVIDIA GeForce RTX 4050 Laptop GPU"
+  },
+  "node_failure_models": [
+    {
+      "model": "LogisticRegression (Baseline)",
+      "accuracy": 0.9302,
+      "precision": 0.9607,
+      "recall": 0.9358,
+      "f1": 0.9481,
+      "roc_auc": 0.9826,
+      "pr_auc": 0.9917,
+      "brier_score": 0.04918,
+      "critical_node_recall": 0.9407,
+      "cascade_only_roc_auc": 0.9645,
+      "cascade_only_pr_auc": 0.9632,
+      "cascade_only_f1": 0.8905,
+      "inference_ms_full_test": 10.84
+    },
+    {
+      "model": "RandomForest",
+      "accuracy": 0.9516,
+      "precision": 0.9658,
+      "recall": 0.9631,
+      "f1": 0.9644,
+      "roc_auc": 0.9894,
+      "pr_auc": 0.995,
+      "brier_score": 0.03706,
+      "critical_node_recall": 0.9689,
+      "cascade_only_roc_auc": 0.9781,
+      "cascade_only_pr_auc": 0.9779,
+      "cascade_only_f1": 0.9261,
+      "inference_ms_full_test": 123.12
+    },
+    {
+      "model": "HistGradientBoosting",
+      "accuracy": 0.9431,
+      "precision": 0.9622,
+      "recall": 0.9539,
+      "f1": 0.958,
+      "roc_auc": 0.9878,
+      "pr_auc": 0.9943,
+      "brier_score": 0.04164,
+      "critical_node_recall": 0.9591,
+      "cascade_only_roc_auc": 0.9748,
+      "cascade_only_pr_auc": 0.9752,
+      "cascade_only_f1": 0.9123,
+      "inference_ms_full_test": 557.82
+    },
+    {
+      "model": "LightGBM",
+      "accuracy": 0.9432,
+      "precision": 0.9623,
+      "recall": 0.9541,
+      "f1": 0.9582,
+      "roc_auc": 0.9884,
+      "pr_auc": 0.9946,
+      "brier_score": 0.03999,
+      "critical_node_recall": 0.959,
+      "cascade_only_roc_auc": 0.9762,
+      "cascade_only_pr_auc": 0.9768,
+      "cascade_only_f1": 0.9125,
+      "inference_ms_full_test": 55.72
+    },
+    {
+      "model": "XGBoost",
+      "accuracy": 0.9486,
+      "precision": 0.9668,
+      "recall": 0.9575,
+      "f1": 0.9621,
+      "roc_auc": 0.9892,
+      "pr_auc": 0.995,
+      "brier_score": 0.03804,
+      "critical_node_recall": 0.9629,
+      "cascade_only_roc_auc": 0.9778,
+      "cascade_only_pr_auc": 0.9781,
+      "cascade_only_f1": 0.9209,
+      "inference_ms_full_test": 55.22
+    },
+    {
+      "model": "PyTorch Residual MLP",
+      "accuracy": 0.9412,
+      "precision": 0.9594,
+      "recall": 0.954,
+      "f1": 0.9567,
+      "roc_auc": 0.9862,
+      "pr_auc": 0.9936,
+      "brier_score": 0.04305,
+      "critical_node_recall": 0.9636,
+      "cascade_only_roc_auc": 0.9717,
+      "cascade_only_pr_auc": 0.9718,
+      "cascade_only_f1": 0.9098,
+      "inference_ms_full_test": 33.89
+    },
+    {
+      "model": "CascadeGNN-JK (5-Hop GATv2+SAGE)",
+      "accuracy": 0.9723,
+      "precision": 0.9826,
+      "recall": 0.9767,
+      "f1": 0.9796,
+      "roc_auc": 0.9967,
+      "pr_auc": 0.9984,
+      "brier_score": 0.02346,
+      "critical_node_recall": 0.9721,
+      "cascade_only_roc_auc": 0.9932,
+      "cascade_only_pr_auc": 0.9933,
+      "cascade_only_f1": 0.9579,
+      "inference_ms_full_test": 99.57
+    },
+    {
+      "model": "Meta-Stacked Calibrated Ensemble (5-Model)",
+      "accuracy": 0.9727,
+      "precision": 0.9784,
+      "recall": 0.9815,
+      "f1": 0.98,
+      "roc_auc": 0.9969,
+      "pr_auc": 0.9985,
+      "brier_score": 0.02041,
+      "critical_node_recall": 0.9775,
+      "cascade_only_roc_auc": 0.9937,
+      "cascade_only_pr_auc": 0.9937,
+      "cascade_only_f1": 0.9587,
+      "inference_ms_full_test": 802.21
+    }
+  ],
+  "scenario_impact_regression": [
+    {
+      "target": "People Affected",
+      "model": "RidgeBaseline",
+      "mae": 61055.71,
+      "rmse": 117559.03,
+      "r2": 0.9419
+    },
+    {
+      "target": "People Affected",
+      "model": "RandomForestRegressor",
+      "mae": 33107.36,
+      "rmse": 102345.11,
+      "r2": 0.9559
+    },
+    {
+      "target": "People Affected",
+      "model": "HistGBRegressor",
+      "mae": 31991.53,
+      "rmse": 100221.41,
+      "r2": 0.9577
+    },
+    {
+      "target": "People Affected",
+      "model": "LightGBMRegressor",
+      "mae": 33877.76,
+      "rmse": 99817.61,
+      "r2": 0.9581
+    },
+    {
+      "target": "People Affected",
+      "model": "XGBRegressor",
+      "mae": 33787.86,
+      "rmse": 99088.62,
+      "r2": 0.9587
+    },
+    {
+      "target": "People Affected",
+      "model": "GNN+Topology Ensemble Regressor",
+      "mae": 32316.08,
+      "rmse": 99468.9,
+      "r2": 0.9584
+    },
+    {
+      "target": "Service Disruption (%)",
+      "model": "RidgeBaseline",
+      "mae": 3.28,
+      "rmse": 9.15,
+      "r2": 0.9306
+    },
+    {
+      "target": "Service Disruption (%)",
+      "model": "RandomForestRegressor",
+      "mae": 2.94,
+      "rmse": 9.11,
+      "r2": 0.9313
+    },
+    {
+      "target": "Service Disruption (%)",
+      "model": "HistGBRegressor",
+      "mae": 2.89,
+      "rmse": 9.09,
+      "r2": 0.9316
+    },
+    {
+      "target": "Service Disruption (%)",
+      "model": "LightGBMRegressor",
+      "mae": 2.91,
+      "rmse": 9.08,
+      "r2": 0.9317
+    },
+    {
+      "target": "Service Disruption (%)",
+      "model": "XGBRegressor",
+      "mae": 2.94,
+      "rmse": 9.06,
+      "r2": 0.9321
+    },
+    {
+      "target": "Service Disruption (%)",
+      "model": "GNN+Topology Ensemble Regressor",
+      "mae": 2.88,
+      "rmse": 9.01,
+      "r2": 0.9327
+    }
+  ],
+  "top_xgb_features": [
+    {
+      "feature": "eng_topo_risk_5hop",
+      "importance": 0.40625
+    },
+    {
+      "feature": "eng_backup_exhaustion_risk",
+      "importance": 0.08828
+    },
+    {
+      "feature": "eng_spof_power_reach",
+      "importance": 0.06196
+    },
+    {
+      "feature": "eng_hop_decay_reach",
+      "importance": 0.06138
+    },
+    {
+      "feature": "is_direct_t0_failure",
+      "importance": 0.05923
+    },
+    {
+      "feature": "min_hop_dist_to_t0",
+      "importance": 0.05324
+    },
+    {
+      "feature": "sector_road_hub",
+      "importance": 0.02364
+    },
+    {
+      "feature": "has_redundant_power",
+      "importance": 0.01461
+    },
+    {
+      "feature": "scenario_t0_failure_ratio",
+      "importance": 0.01341
+    },
+    {
+      "feature": "eng_mean_in_edge_weight",
+      "importance": 0.01294
+    },
+    {
+      "feature": "water_parent_count",
+      "importance": 0.01211
+    },
+    {
+      "feature": "t0_parents_1hop",
+      "importance": 0.00845
+    },
+    {
+      "feature": "eng_t0_drainage_frac",
+      "importance": 0.00776
+    },
+    {
+      "feature": "scenario_rainfall_mm",
+      "importance": 0.00745
+    },
+    {
+      "feature": "eng_t0_transport_frac",
+      "importance": 0.00743
+    }
+  ],
+  "ensemble_weights_val_selected": {
+    "XGBoost": 0.0,
+    "LightGBM": 0.462,
+    "HistGB": 0.0,
+    "PyTorch_TabularMLP": 0.0258,
+    "CascadeGNN": 0.5122
+  }
+}

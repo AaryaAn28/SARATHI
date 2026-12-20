@@ -1,0 +1,550 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8469,
+              20.277
+            ],
+            [
+              85.8491,
+              20.277
+            ],
+            [
+              85.8491,
+              20.279
+            ],
+            [
+              85.8469,
+              20.279
+            ],
+            [
+              85.8469,
+              20.277
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Boron Harbor Medical Center",
+        "sector": "hospital",
+        "building": "hospital",
+        "amenity": "hospital",
+        "height_m": 28.0,
+        "population_served": 92000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8426,
+              20.2802
+            ],
+            [
+              85.8442,
+              20.2802
+            ],
+            [
+              85.8442,
+              20.2818
+            ],
+            [
+              85.8426,
+              20.2818
+            ],
+            [
+              85.8426,
+              20.2802
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Harbor North 132kV Substation",
+        "sector": "substation",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 12.0,
+        "population_served": 118000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.852,
+              20.2744
+            ],
+            [
+              85.8536,
+              20.2744
+            ],
+            [
+              85.8536,
+              20.276
+            ],
+            [
+              85.852,
+              20.276
+            ],
+            [
+              85.852,
+              20.2744
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Seaport South Substation",
+        "sector": "substation",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 12.0,
+        "population_served": 102000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8536,
+              20.2788
+            ],
+            [
+              85.8552,
+              20.2788
+            ],
+            [
+              85.8552,
+              20.2802
+            ],
+            [
+              85.8536,
+              20.2802
+            ],
+            [
+              85.8536,
+              20.2788
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Tidal Desalination Intake Pump",
+        "sector": "water_pump",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 14.0,
+        "population_served": 88000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8446,
+              20.2823
+            ],
+            [
+              85.8466,
+              20.2823
+            ],
+            [
+              85.8466,
+              20.2841
+            ],
+            [
+              85.8446,
+              20.2841
+            ],
+            [
+              85.8446,
+              20.2823
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Harbor Water Filtration Plant",
+        "sector": "water_treatment",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 16.0,
+        "population_served": 134000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8544,
+              20.2727
+            ],
+            [
+              85.856,
+              20.2727
+            ],
+            [
+              85.856,
+              20.2741
+            ],
+            [
+              85.8544,
+              20.2741
+            ],
+            [
+              85.8544,
+              20.2727
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "East Breakwater Sluice Pump",
+        "sector": "wastewater_drainage",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 11.0,
+        "population_served": 62000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8421,
+              20.2758
+            ],
+            [
+              85.8429,
+              20.2758
+            ],
+            [
+              85.8429,
+              20.2766
+            ],
+            [
+              85.8421,
+              20.2766
+            ],
+            [
+              85.8421,
+              20.2758
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Coastal Fiber & 5G Relay Mast",
+        "sector": "telecom_tower",
+        "building": "commercial",
+        "amenity": "",
+        "height_m": 42.0,
+        "population_served": 74000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8493,
+              20.2716
+            ],
+            [
+              85.8511,
+              20.2716
+            ],
+            [
+              85.8511,
+              20.2732
+            ],
+            [
+              85.8493,
+              20.2732
+            ],
+            [
+              85.8493,
+              20.2716
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Port Fire & Marine Rescue Bay",
+        "sector": "fire_station",
+        "building": "civic",
+        "amenity": "",
+        "height_m": 15.0,
+        "population_served": 54000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8455,
+              20.2737
+            ],
+            [
+              85.8477,
+              20.2737
+            ],
+            [
+              85.8477,
+              20.2755
+            ],
+            [
+              85.8455,
+              20.2755
+            ],
+            [
+              85.8455,
+              20.2737
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Waterfront Commercial Galleria",
+        "sector": "road_hub",
+        "building": "commercial",
+        "amenity": "",
+        "height_m": 44.0,
+        "population_served": 41000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8485,
+              20.2806
+            ],
+            [
+              85.8505,
+              20.2806
+            ],
+            [
+              85.8505,
+              20.2822
+            ],
+            [
+              85.8485,
+              20.2822
+            ],
+            [
+              85.8485,
+              20.2806
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Harbor Multimodal Transit Hub",
+        "sector": "road_hub",
+        "building": "civic",
+        "amenity": "",
+        "height_m": 26.0,
+        "population_served": 46000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8412,
+              20.283
+            ],
+            [
+              85.8432,
+              20.283
+            ],
+            [
+              85.8432,
+              20.2846
+            ],
+            [
+              85.8412,
+              20.2846
+            ],
+            [
+              85.8412,
+              20.283
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Seaside Residential Quarter A",
+        "sector": "road_hub",
+        "building": "residential",
+        "amenity": "",
+        "height_m": 24.0,
+        "population_served": 31000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8504,
+              20.2834
+            ],
+            [
+              85.8524,
+              20.2834
+            ],
+            [
+              85.8524,
+              20.285
+            ],
+            [
+              85.8504,
+              20.285
+            ],
+            [
+              85.8504,
+              20.2834
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Bayview Residential Quarter B",
+        "sector": "road_hub",
+        "building": "residential",
+        "amenity": "",
+        "height_m": 24.0,
+        "population_served": 29000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            85.839,
+            20.278
+          ],
+          [
+            85.848,
+            20.278
+          ],
+          [
+            85.857,
+            20.278
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Main Arterial Highway",
+        "highway": "primary"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            85.848,
+            20.27
+          ],
+          [
+            85.848,
+            20.286
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Cross Civic Avenue",
+        "highway": "secondary"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            85.8535,
+            20.2775
+          ],
+          [
+            85.8575,
+            20.2785
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Canal Crossing Bridge",
+        "highway": "primary",
+        "bridge": "yes"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            85.855,
+            20.27
+          ],
+          [
+            85.856,
+            20.278
+          ],
+          [
+            85.8555,
+            20.286
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Harbor Shipping Canal",
+        "waterway": "river"
+      }
+    }
+  ]
+}

@@ -1,0 +1,550 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8439,
+              20.281
+            ],
+            [
+              85.8461,
+              20.281
+            ],
+            [
+              85.8461,
+              20.283
+            ],
+            [
+              85.8439,
+              20.283
+            ],
+            [
+              85.8439,
+              20.281
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Radium Central Medical Campus",
+        "sector": "hospital",
+        "building": "hospital",
+        "amenity": "hospital",
+        "height_m": 30.0,
+        "population_served": 96000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8487,
+              20.2787
+            ],
+            [
+              85.8503,
+              20.2787
+            ],
+            [
+              85.8503,
+              20.2803
+            ],
+            [
+              85.8487,
+              20.2803
+            ],
+            [
+              85.8487,
+              20.2787
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Metro North 220kV Substation",
+        "sector": "substation",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 12.0,
+        "population_served": 124000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8401,
+              20.2845
+            ],
+            [
+              85.8415,
+              20.2845
+            ],
+            [
+              85.8415,
+              20.2859
+            ],
+            [
+              85.8401,
+              20.2859
+            ],
+            [
+              85.8401,
+              20.2845
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Downtown Elevated Water Tower",
+        "sector": "water_pump",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 26.0,
+        "population_served": 95000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8502,
+              20.2853
+            ],
+            [
+              85.8522,
+              20.2853
+            ],
+            [
+              85.8522,
+              20.2871
+            ],
+            [
+              85.8502,
+              20.2871
+            ],
+            [
+              85.8502,
+              20.2853
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Metro Filtration & Pump Hub",
+        "sector": "water_treatment",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 15.0,
+        "population_served": 136000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8418,
+              20.2773
+            ],
+            [
+              85.8438,
+              20.2773
+            ],
+            [
+              85.8438,
+              20.2791
+            ],
+            [
+              85.8418,
+              20.2791
+            ],
+            [
+              85.8418,
+              20.2773
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Grand Galleria Commercial Tower",
+        "sector": "road_hub",
+        "building": "commercial",
+        "amenity": "",
+        "height_m": 48.0,
+        "population_served": 42000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8457,
+              20.2859
+            ],
+            [
+              85.8479,
+              20.2859
+            ],
+            [
+              85.8479,
+              20.2877
+            ],
+            [
+              85.8457,
+              20.2877
+            ],
+            [
+              85.8457,
+              20.2859
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Central Civic & School Complex",
+        "sector": "road_hub",
+        "building": "civic",
+        "amenity": "",
+        "height_m": 22.0,
+        "population_served": 36000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8388,
+              20.2801
+            ],
+            [
+              85.8396,
+              20.2801
+            ],
+            [
+              85.8396,
+              20.2809
+            ],
+            [
+              85.8388,
+              20.2809
+            ],
+            [
+              85.8388,
+              20.2801
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Core Fiber & 5G Switching Mast",
+        "sector": "telecom_tower",
+        "building": "commercial",
+        "amenity": "",
+        "height_m": 42.0,
+        "population_served": 79000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.847,
+              20.2758
+            ],
+            [
+              85.8486,
+              20.2758
+            ],
+            [
+              85.8486,
+              20.2772
+            ],
+            [
+              85.847,
+              20.2772
+            ],
+            [
+              85.847,
+              20.2758
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Central Fire & Rescue Headquarters",
+        "sector": "fire_station",
+        "building": "civic",
+        "amenity": "",
+        "height_m": 15.0,
+        "population_served": 56000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8388,
+              20.2874
+            ],
+            [
+              85.8408,
+              20.2874
+            ],
+            [
+              85.8408,
+              20.289
+            ],
+            [
+              85.8388,
+              20.289
+            ],
+            [
+              85.8388,
+              20.2874
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Residency Commons North",
+        "sector": "road_hub",
+        "building": "residential",
+        "amenity": "",
+        "height_m": 24.0,
+        "population_served": 32000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8498,
+              20.276
+            ],
+            [
+              85.8518,
+              20.276
+            ],
+            [
+              85.8518,
+              20.2776
+            ],
+            [
+              85.8498,
+              20.2776
+            ],
+            [
+              85.8498,
+              20.276
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Residency Commons South",
+        "sector": "road_hub",
+        "building": "residential",
+        "amenity": "",
+        "height_m": 24.0,
+        "population_served": 31000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8429,
+              20.2835
+            ],
+            [
+              85.8447,
+              20.2835
+            ],
+            [
+              85.8447,
+              20.2849
+            ],
+            [
+              85.8429,
+              20.2849
+            ],
+            [
+              85.8429,
+              20.2835
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Radium Multimodal Transit Hub",
+        "sector": "road_hub",
+        "building": "commercial",
+        "amenity": "",
+        "height_m": 34.0,
+        "population_served": 49000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8514,
+              20.2801
+            ],
+            [
+              85.853,
+              20.2801
+            ],
+            [
+              85.853,
+              20.2815
+            ],
+            [
+              85.8514,
+              20.2815
+            ],
+            [
+              85.8514,
+              20.2801
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Stormwater Flood Relief Pump",
+        "sector": "wastewater_drainage",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 11.0,
+        "population_served": 61000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            85.836,
+            20.282
+          ],
+          [
+            85.845,
+            20.282
+          ],
+          [
+            85.854,
+            20.282
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Main Arterial Highway",
+        "highway": "primary"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            85.845,
+            20.274
+          ],
+          [
+            85.845,
+            20.29
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Cross Civic Avenue",
+        "highway": "secondary"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            85.8505,
+            20.2815
+          ],
+          [
+            85.8545,
+            20.2825
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Canal Crossing Bridge",
+        "highway": "primary",
+        "bridge": "yes"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            85.852,
+            20.274
+          ],
+          [
+            85.853,
+            20.282
+          ],
+          [
+            85.8525,
+            20.29
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Metro Flood Relief Canal",
+        "waterway": "river"
+      }
+    }
+  ]
+}

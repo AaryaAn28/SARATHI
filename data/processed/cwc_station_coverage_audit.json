@@ -1,0 +1,154 @@
+{
+  "cwc_river_water_level_raw": {
+    "total_rows": 921203,
+    "unique_stations": 37,
+    "nearest_to_bhubaneswar": [
+      {
+        "station": "Kishan Nagar ",
+        "district": "CUTTACK",
+        "river": "Mahanadi",
+        "lat": 20.42667,
+        "lon": 86.08917,
+        "dist_to_bhubaneswar_km": 31.18
+      },
+      {
+        "station": "Nimapara",
+        "district": "PURI",
+        "river": "Mahanadi",
+        "lat": 20.06083,
+        "lon": 86.00639,
+        "dist_to_bhubaneswar_km": 32.32
+      },
+      {
+        "station": "Alipingal",
+        "district": "JAGATSINGHAPUR",
+        "river": "Mahanadi",
+        "lat": 20.22083,
+        "lon": 86.14667,
+        "dist_to_bhubaneswar_km": 34.63
+      },
+      {
+        "station": "Pubansa (S)",
+        "district": "CUTTACK",
+        "river": "Mahanadi",
+        "lat": 20.46278,
+        "lon": 86.24917,
+        "dist_to_bhubaneswar_km": 47.99
+      },
+      {
+        "station": "Padmavati",
+        "district": "NAYAGARH",
+        "river": "Mahanadi",
+        "lat": 20.34389,
+        "lon": 85.29611,
+        "dist_to_bhubaneswar_km": 55.35
+      }
+    ]
+  },
+  "cwc_river_discharge_raw": {
+    "total_rows": 265513,
+    "unique_stations": 42,
+    "nearest_to_bhubaneswar": [
+      {
+        "station": "Balianta",
+        "district": "KHORDHA",
+        "river": "Mahanadi",
+        "lat": 20.30444,
+        "lon": 85.88056,
+        "dist_to_bhubaneswar_km": 5.92
+      },
+      {
+        "station": "Cuttack",
+        "district": "CUTTACK",
+        "river": "Mahanadi",
+        "lat": 20.45139,
+        "lon": 85.90278,
+        "dist_to_bhubaneswar_km": 19.1
+      },
+      {
+        "station": "Naraj",
+        "district": "CUTTACK",
+        "river": "Mahanadi",
+        "lat": 20.46889,
+        "lon": 85.75889,
+        "dist_to_bhubaneswar_km": 20.39
+      },
+      {
+        "station": "Jagatpur",
+        "district": "CUTTACK",
+        "river": "Mahanadi",
+        "lat": 20.50556,
+        "lon": 85.93472,
+        "dist_to_bhubaneswar_km": 25.97
+      },
+      {
+        "station": "Nimapada",
+        "district": "PURI",
+        "river": "Mahanadi",
+        "lat": 20.05528,
+        "lon": 86.02111,
+        "dist_to_bhubaneswar_km": 33.74
+      }
+    ]
+  },
+  "cwc_reservoir_levels_raw": {
+    "total_rows": 364,
+    "unique_stations": 1,
+    "nearest_to_bhubaneswar": [
+      {
+        "station": "RENGALI",
+        "district": "ANUGUL",
+        "river": "Brahmani",
+        "lat": 21.28333,
+        "lon": 85.03333,
+        "dist_to_bhubaneswar_km": 137.17
+      }
+    ]
+  },
+  "nwdp_odisha_rainfall_telemetry_hourly": {
+    "total_rows": 119311,
+    "unique_stations": 124,
+    "nearest_to_bhubaneswar": [
+      {
+        "station": "Balianta_1",
+        "district": "KHORDHA",
+        "river": "-",
+        "lat": 20.30752,
+        "lon": 85.88566,
+        "dist_to_bhubaneswar_km": 6.5
+      },
+      {
+        "station": "Jagatpur_1",
+        "district": "CUTTACK",
+        "river": "-",
+        "lat": 20.50996,
+        "lon": 85.91555,
+        "dist_to_bhubaneswar_km": 25.6
+      },
+      {
+        "station": "Tangi_1",
+        "district": "CUTTACK",
+        "river": "-",
+        "lat": 20.56,
+        "lon": 85.99278,
+        "dist_to_bhubaneswar_km": 34.18
+      },
+      {
+        "station": "Malaguni Bridge/ Mandakini Barrage",
+        "district": "KHORDHA",
+        "river": "-",
+        "lat": 20.02536,
+        "lon": 85.52124,
+        "dist_to_bhubaneswar_km": 43.68
+      },
+      {
+        "station": "Kakatpur_1",
+        "district": "PURI",
+        "river": "-",
+        "lat": 20.01173,
+        "lon": 86.18829,
+        "dist_to_bhubaneswar_km": 49.42
+      }
+    ]
+  }
+}

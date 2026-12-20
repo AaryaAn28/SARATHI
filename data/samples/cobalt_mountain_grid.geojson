@@ -1,0 +1,550 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8313,
+              20.2934
+            ],
+            [
+              85.8335,
+              20.2934
+            ],
+            [
+              85.8335,
+              20.2954
+            ],
+            [
+              85.8313,
+              20.2954
+            ],
+            [
+              85.8313,
+              20.2934
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Cobalt Ridge Trauma Hospital",
+        "sector": "hospital",
+        "building": "hospital",
+        "amenity": "hospital",
+        "height_m": 26.0,
+        "population_served": 78000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.826,
+              20.2986
+            ],
+            [
+              85.8276,
+              20.2986
+            ],
+            [
+              85.8276,
+              20.3002
+            ],
+            [
+              85.826,
+              20.3002
+            ],
+            [
+              85.826,
+              20.2986
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Alpine Hydro Main Substation",
+        "sector": "substation",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 13.0,
+        "population_served": 108000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8358,
+              20.29
+            ],
+            [
+              85.8374,
+              20.29
+            ],
+            [
+              85.8374,
+              20.2916
+            ],
+            [
+              85.8358,
+              20.2916
+            ],
+            [
+              85.8358,
+              20.29
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Lower Valley 132kV Transformer",
+        "sector": "substation",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 12.0,
+        "population_served": 94000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8274,
+              20.2894
+            ],
+            [
+              85.8294,
+              20.2894
+            ],
+            [
+              85.8294,
+              20.291
+            ],
+            [
+              85.8274,
+              20.291
+            ],
+            [
+              85.8274,
+              20.2894
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Highland Spring Water Reservoir",
+        "sector": "water_treatment",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 18.0,
+        "population_served": 112000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8369,
+              20.2975
+            ],
+            [
+              85.8383,
+              20.2975
+            ],
+            [
+              85.8383,
+              20.2989
+            ],
+            [
+              85.8369,
+              20.2989
+            ],
+            [
+              85.8369,
+              20.2975
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Gorge Pressure Booster Pump",
+        "sector": "water_pump",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 14.0,
+        "population_served": 76000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.838,
+              20.2928
+            ],
+            [
+              85.8396,
+              20.2928
+            ],
+            [
+              85.8396,
+              20.2942
+            ],
+            [
+              85.838,
+              20.2942
+            ],
+            [
+              85.838,
+              20.2928
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Storm Runoff Basin Gate",
+        "sector": "wastewater_drainage",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 10.0,
+        "population_served": 52000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8254,
+              20.2958
+            ],
+            [
+              85.8262,
+              20.2958
+            ],
+            [
+              85.8262,
+              20.2966
+            ],
+            [
+              85.8254,
+              20.2966
+            ],
+            [
+              85.8254,
+              20.2958
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Summit Emergency Telemetry Tower",
+        "sector": "telecom_tower",
+        "building": "commercial",
+        "amenity": "",
+        "height_m": 46.0,
+        "population_served": 68000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8293,
+              20.2997
+            ],
+            [
+              85.8311,
+              20.2997
+            ],
+            [
+              85.8311,
+              20.3011
+            ],
+            [
+              85.8293,
+              20.3011
+            ],
+            [
+              85.8293,
+              20.2997
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Mountain Search & Fire Depot",
+        "sector": "fire_station",
+        "building": "civic",
+        "amenity": "",
+        "height_m": 16.0,
+        "population_served": 48000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.833,
+              20.2987
+            ],
+            [
+              85.835,
+              20.2987
+            ],
+            [
+              85.835,
+              20.3005
+            ],
+            [
+              85.833,
+              20.3005
+            ],
+            [
+              85.833,
+              20.2987
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Cobalt Ridge Commercial Plaza",
+        "sector": "road_hub",
+        "building": "commercial",
+        "amenity": "",
+        "height_m": 36.0,
+        "population_served": 34000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8338,
+              20.292
+            ],
+            [
+              85.8358,
+              20.292
+            ],
+            [
+              85.8358,
+              20.2936
+            ],
+            [
+              85.8338,
+              20.2936
+            ],
+            [
+              85.8338,
+              20.292
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Terrace Rail & Viaduct Station",
+        "sector": "road_hub",
+        "building": "civic",
+        "amenity": "",
+        "height_m": 22.0,
+        "population_served": 42000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8254,
+              20.2918
+            ],
+            [
+              85.8274,
+              20.2918
+            ],
+            [
+              85.8274,
+              20.2934
+            ],
+            [
+              85.8254,
+              20.2934
+            ],
+            [
+              85.8254,
+              20.2918
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Upper Crest Homes Block",
+        "sector": "road_hub",
+        "building": "residential",
+        "amenity": "",
+        "height_m": 20.0,
+        "population_served": 27000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8362,
+              20.3
+            ],
+            [
+              85.8382,
+              20.3
+            ],
+            [
+              85.8382,
+              20.3016
+            ],
+            [
+              85.8362,
+              20.3016
+            ],
+            [
+              85.8362,
+              20.3
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Foothill Apartments Colony",
+        "sector": "road_hub",
+        "building": "residential",
+        "amenity": "",
+        "height_m": 22.0,
+        "population_served": 30000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            85.823,
+            20.295
+          ],
+          [
+            85.832,
+            20.295
+          ],
+          [
+            85.841,
+            20.295
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Main Arterial Highway",
+        "highway": "primary"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            85.832,
+            20.287
+          ],
+          [
+            85.832,
+            20.303
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Cross Civic Avenue",
+        "highway": "secondary"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            85.8375,
+            20.2945
+          ],
+          [
+            85.8415,
+            20.2955
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Canal Crossing Bridge",
+        "highway": "primary",
+        "bridge": "yes"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            85.839,
+            20.287
+          ],
+          [
+            85.84,
+            20.295
+          ],
+          [
+            85.8395,
+            20.303
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Cobalt Gorge Stream",
+        "waterway": "river"
+      }
+    }
+  ]
+}

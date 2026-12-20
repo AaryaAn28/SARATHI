@@ -1,0 +1,51 @@
+# Python & Virtual Environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Node & Frontend temporary build cache
+web/node_modules/
+web/dist/
+web/.vite/
+
+# Local Runtime SQLite & Rendered Blob Cache
+.cascadetwin_runtime/
+logs/
+
+# OS & Temp files
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
+
+# Heavywork raw GIS rasters, OSM extracts, Blender scenes & exports (> GitHub limits)
+data/raw/
+data/external/
+data/exports/
+data/textures/
+data/training/
+data/validation/
+data/testing/
+data/synthetic/
+data/processed/worldpop_odisha_2024_100m.tif
+*.blend
+*.blend1
+
+# Oversized optional RF checkpoints (> 35 MB / > 100 MB GitHub cap; Ensemble uses CascadeGNN + XGB + LGBM + HGB + MLP)
+models/checkpoints/random_forest_classifier.joblib
+models/checkpoints/impact_label_service_disruption_pct_rf.joblib
+models/checkpoints/impact_label_people_affected_rf.joblib
+
+# Generated large binary PDFs (Markdown + Light-Mode PNG assets kept in reports/)
+reports/*.pdf
+reports/screenshots/0*.png
+reports/screenshots/1*.png
+reports/screenshots/2*.png
+reports/screenshots/3*.png
+reports/screenshots/4*.png
+reports/screenshots/slide_*.png
+web/public/assets/showcase/hero_city_flow_long.webm

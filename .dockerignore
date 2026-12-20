@@ -1,0 +1,15 @@
+.git
+.venv
+web/node_modules
+.cascadetwin_runtime
+data/raw
+data/external
+data/exports
+data/textures
+data/training
+data/validation
+data/testing
+data/synthetic
+models/checkpoints/random_forest_classifier.joblib
+models/checkpoints/impact_*_rf.joblib
+*.pdf

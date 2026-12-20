@@ -1,0 +1,550 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8608,
+              20.267
+            ],
+            [
+              85.8632,
+              20.267
+            ],
+            [
+              85.8632,
+              20.269
+            ],
+            [
+              85.8608,
+              20.269
+            ],
+            [
+              85.8608,
+              20.267
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Iridium Thermal Power Unit",
+        "sector": "power_plant",
+        "building": "commercial",
+        "amenity": "",
+        "height_m": 34.0,
+        "population_served": 128000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8572,
+              20.2642
+            ],
+            [
+              85.8588,
+              20.2642
+            ],
+            [
+              85.8588,
+              20.2658
+            ],
+            [
+              85.8572,
+              20.2658
+            ],
+            [
+              85.8572,
+              20.2642
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Delta Primary Grid Substation",
+        "sector": "substation",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 12.0,
+        "population_served": 99000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8662,
+              20.2702
+            ],
+            [
+              85.8678,
+              20.2702
+            ],
+            [
+              85.8678,
+              20.2718
+            ],
+            [
+              85.8662,
+              20.2718
+            ],
+            [
+              85.8662,
+              20.2702
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "East Industrial Substation",
+        "sector": "substation",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 12.0,
+        "population_served": 86000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8643,
+              20.2623
+            ],
+            [
+              85.8657,
+              20.2623
+            ],
+            [
+              85.8657,
+              20.2637
+            ],
+            [
+              85.8643,
+              20.2637
+            ],
+            [
+              85.8643,
+              20.2623
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Sluice Flood Drainage Station",
+        "sector": "wastewater_drainage",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 10.0,
+        "population_served": 64000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8581,
+              20.2711
+            ],
+            [
+              85.8599,
+              20.2711
+            ],
+            [
+              85.8599,
+              20.2729
+            ],
+            [
+              85.8581,
+              20.2729
+            ],
+            [
+              85.8581,
+              20.2711
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Industrial Water Clarifier Plant",
+        "sector": "water_treatment",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 14.0,
+        "population_served": 79000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.855,
+              20.2691
+            ],
+            [
+              85.857,
+              20.2691
+            ],
+            [
+              85.857,
+              20.2709
+            ],
+            [
+              85.855,
+              20.2709
+            ],
+            [
+              85.855,
+              20.2691
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Trauma Emergency Medical Hub",
+        "sector": "hospital",
+        "building": "hospital",
+        "amenity": "hospital",
+        "height_m": 24.0,
+        "population_served": 68000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8626,
+              20.2736
+            ],
+            [
+              85.8634,
+              20.2736
+            ],
+            [
+              85.8634,
+              20.2744
+            ],
+            [
+              85.8626,
+              20.2744
+            ],
+            [
+              85.8626,
+              20.2736
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "5G Grid Telemetry Tower",
+        "sector": "telecom_tower",
+        "building": "commercial",
+        "amenity": "",
+        "height_m": 38.0,
+        "population_served": 52000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8562,
+              20.2613
+            ],
+            [
+              85.8578,
+              20.2613
+            ],
+            [
+              85.8578,
+              20.2627
+            ],
+            [
+              85.8562,
+              20.2627
+            ],
+            [
+              85.8562,
+              20.2613
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Hazardous Response Fire Bay",
+        "sector": "fire_station",
+        "building": "civic",
+        "amenity": "",
+        "height_m": 14.0,
+        "population_served": 44000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8651,
+              20.2732
+            ],
+            [
+              85.8669,
+              20.2732
+            ],
+            [
+              85.8669,
+              20.2748
+            ],
+            [
+              85.8651,
+              20.2748
+            ],
+            [
+              85.8651,
+              20.2732
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Logistics Tech Tower Alpha",
+        "sector": "road_hub",
+        "building": "commercial",
+        "amenity": "",
+        "height_m": 42.0,
+        "population_served": 28000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.854,
+              20.2722
+            ],
+            [
+              85.856,
+              20.2722
+            ],
+            [
+              85.856,
+              20.2738
+            ],
+            [
+              85.854,
+              20.2738
+            ],
+            [
+              85.854,
+              20.2722
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Delta Workforce Housing Block",
+        "sector": "road_hub",
+        "building": "residential",
+        "amenity": "",
+        "height_m": 22.0,
+        "population_served": 34000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8674,
+              20.2655
+            ],
+            [
+              85.869,
+              20.2655
+            ],
+            [
+              85.869,
+              20.2669
+            ],
+            [
+              85.8674,
+              20.2669
+            ],
+            [
+              85.8674,
+              20.2655
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Delta Water Booster Station",
+        "sector": "water_pump",
+        "building": "industrial",
+        "amenity": "",
+        "height_m": 13.0,
+        "population_served": 71000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.8596,
+              20.2627
+            ],
+            [
+              85.8614,
+              20.2627
+            ],
+            [
+              85.8614,
+              20.2643
+            ],
+            [
+              85.8596,
+              20.2643
+            ],
+            [
+              85.8596,
+              20.2627
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Cargo Corridor Bridge Hub",
+        "sector": "road_hub",
+        "building": "civic",
+        "amenity": "",
+        "height_m": 20.0,
+        "population_served": 37000
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            85.853,
+            20.268
+          ],
+          [
+            85.862,
+            20.268
+          ],
+          [
+            85.871,
+            20.268
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Main Arterial Highway",
+        "highway": "primary"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            85.862,
+            20.26
+          ],
+          [
+            85.862,
+            20.276
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Cross Civic Avenue",
+        "highway": "secondary"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            85.8675,
+            20.2675
+          ],
+          [
+            85.8715,
+            20.2685
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Canal Crossing Bridge",
+        "highway": "primary",
+        "bridge": "yes"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            85.869,
+            20.26
+          ],
+          [
+            85.87,
+            20.268
+          ],
+          [
+            85.8695,
+            20.276
+          ]
+        ]
+      },
+      "properties": {
+        "name": "Delta Shipping Canal",
+        "waterway": "river"
+      }
+    }
+  ]
+}
