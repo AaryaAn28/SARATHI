@@ -3,10 +3,6 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Loader2, RotateCcw, Sun } from 'lucide-react';
 import { CityTwin, SimulationResult } from '../lib/api';
@@ -111,6 +107,7 @@ interface TrafficAgent {
 }
 
 const BASE_WORLD_SPAN = 960;
+const GLB_TEMPLATE_CACHE = new Map<string, THREE.Group>();
 
 const GLB_KEYS = [
   'building_residential',
@@ -176,7 +173,6 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
   const containerRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
-  const composerRef = useRef<EffectComposer | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const terrainMeshRef = useRef<THREE.Mesh | null>(null);
@@ -216,6 +212,9 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
   const shieldMatsRef = useRef<THREE.ShaderMaterial[]>([]);
   const [hoveredName, setHoveredName] = useState<string | null>(null);
   const [sceneReady, setSceneReady] = useState(false);
+  const [templatesReadyTick, setTemplatesReadyTick] = useState(0);
+  const [webglError, setWebglError] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
   const [sunMood, setSunMood] = useState<'golden' | 'day' | 'dusk'>('day');
   const [reliefMode, setReliefMode] = useState<'viz' | 'true'>('viz');
   const [localNetFilter, setLocalNetFilter] = useState<string>('ALL');
@@ -409,9 +408,10 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
     },
     capturePng: () => {
       const r = rendererRef.current;
-      const comp = composerRef.current;
-      if (!r) return null;
-      comp?.render();
+      const sc = sceneRef.current;
+      const cam = cameraRef.current;
+      if (!r || !sc || !cam) return null;
+      r.render(sc, cam);
       return r.domElement.toDataURL('image/png');
     },
     getCanvas: () => rendererRef.current?.domElement || null,
@@ -627,27 +627,42 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
     camera.position.set(proj.spanX * 0.04, 58, proj.spanZ * 0.22);
     cameraRef.current = camera;
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      preserveDrawingBuffer: true,
-      powerPreference: 'high-performance',
-    });
+    const isCompactViewport = width < 768;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isCompactViewport,
+        preserveDrawingBuffer: false,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      setWebglError('3D engine could not start (GPU memory busy). Click Reload 3D Engine.');
+      setSceneReady(true);
+      return;
+    }
+    setWebglError(null);
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCompactViewport ? 1.0 : 1.35));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.04;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    const bloom = new UnrealBloomPass(new THREE.Vector2(width, height), 0.38, 0.52, 0.84);
-    composer.addPass(bloom);
-    composer.addPass(new OutputPass());
-    composerRef.current = composer;
+    const onContextLost = (ev: Event) => {
+      ev.preventDefault();
+      setWebglError('Browser paused 3D graphics due to memory pressure. Click Reload 3D Engine.');
+    };
+    const onContextRestored = () => {
+      setWebglError(null);
+      setRetryNonce((n) => n + 1);
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
+
+    // Direct single-pass render with ACESFilmic tone mapping avoids multi-pass Bloom overhead & GPU stalls
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     pmremRef.current = pmrem;
@@ -674,7 +689,7 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
     sunLight.position.set(-360, 195, -640);
     sunLightRef.current = sunLight;
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.mapSize.set(isCompactViewport ? 512 : 1024, isCompactViewport ? 512 : 1024);
     sunLight.shadow.camera.near = 40;
     sunLight.shadow.camera.far = 1650;
     const dCam = 315;
@@ -1839,16 +1854,43 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
     }
 
     // E. Exact 1:1 OSM Footprint Extruded City Architecture (Zero Box Overlap) + Blender Sculpted Vehicles & Trees
+    // Mark base terrain/roads ready immediately so 3D viewport never stalls behind HTTP fetches
+    setSceneReady(true);
     const loader = new GLTFLoader();
     Promise.all(
       GLB_KEYS.map(
         (key) =>
-          new Promise<[string, THREE.Group]>((resolve, reject) => {
+          new Promise<[string, THREE.Group]>((resolve) => {
+            const cachedTpl = GLB_TEMPLATE_CACHE.get(key);
+            if (cachedTpl) {
+              resolve([key, cachedTpl]);
+              return;
+            }
+            let settled = false;
+            const guardTimer = window.setTimeout(() => {
+              if (!settled) {
+                settled = true;
+                resolve([key, new THREE.Group()]);
+              }
+            }, 4000);
             loader.load(
               `/assets/models/${key}.glb`,
-              (gltf) => resolve([key, gltf.scene]),
+              (gltf) => {
+                window.clearTimeout(guardTimer);
+                if (!settled) {
+                  settled = true;
+                  GLB_TEMPLATE_CACHE.set(key, gltf.scene);
+                  resolve([key, gltf.scene]);
+                }
+              },
               undefined,
-              (err) => reject(err),
+              () => {
+                window.clearTimeout(guardTimer);
+                if (!settled) {
+                  settled = true;
+                  resolve([key, new THREE.Group()]);
+                }
+              },
             );
           }),
       ),
@@ -2682,9 +2724,13 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
         }
 
         setSceneReady(true);
+        setTemplatesReadyTick((v) => v + 1);
       })
       .catch(() => {
-        if (!cancelled) setSceneReady(true);
+        if (!cancelled) {
+          setSceneReady(true);
+          setTemplatesReadyTick((v) => v + 1);
+        }
       });
 
     // Raycaster for Single-Tap Select, Double-Tap Zoom Focus & Triple-Tap Fullscreen Studio
@@ -2879,8 +2925,8 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
       const h = container.clientHeight || 540;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 768 ? 1.0 : 1.35));
       renderer.setSize(w, h);
-      composer.setSize(w, h);
     };
     const ro = new ResizeObserver(onResize);
     ro.observe(container);
@@ -3257,7 +3303,7 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
         camera.position.x += quakeOffsetX;
         camera.position.y += quakeOffsetY;
       }
-      composer.render();
+      renderer.render(scene, camera);
       if (quakeOffsetX !== 0 || quakeOffsetY !== 0) {
         camera.position.x -= quakeOffsetX;
         camera.position.y -= quakeOffsetY;
@@ -3272,17 +3318,18 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       controls.dispose();
       envRtRef.current?.dispose();
       envRtRef.current = null;
       pmrem.dispose();
       pmremRef.current = null;
-      composer.dispose();
       renderer.dispose();
       terrainMeshRef.current = null;
       templatesRef.current = null;
     };
-  }, [twin, proj]);
+  }, [twin, proj, retryNonce]);
 
   // Sync dynamic weather/drone/helicopter/origin props into refs for the RAF loop
   useEffect(() => {
@@ -4178,15 +4225,35 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
     floodOrigin,
     proj,
     sceneReady,
+    templatesReadyTick,
   ]);
 
   return (
     <div
-      className={`relative w-full h-full min-h-[520px] rounded-xl overflow-hidden border ${
+      className={`relative w-full h-full min-h-[360px] sm:min-h-[520px] rounded-xl overflow-hidden border ${
         isLight ? 'border-emerald-900/20' : 'border-[#38BDF8]/25'
       }`}
     >
-      <div ref={containerRef} className="w-full h-full min-h-[520px]" />
+      <div ref={containerRef} className="w-full h-full min-h-[360px] sm:min-h-[520px]" />
+
+      {webglError && (
+        <div
+          className={`absolute inset-0 backdrop-blur-sm flex items-center justify-center z-30 p-4 ${
+            isLight ? 'bg-[#F4F7F5]/90 text-slate-900' : 'bg-[#070D18]/90 text-white'
+          }`}
+        >
+          <div className="max-w-sm rounded-2xl border border-amber-500/40 bg-white dark:bg-[#0F172A] p-4 text-center space-y-3 shadow-2xl">
+            <div className="text-xs font-semibold">{webglError}</div>
+            <button
+              type="button"
+              onClick={() => setRetryNonce((n) => n + 1)}
+              className="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 transition"
+            >
+              Reload 3D Engine
+            </button>
+          </div>
+        </div>
+      )}
 
       {!sceneReady && (
         <div
@@ -4312,7 +4379,7 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
 
       {!isFullscreen && !hideHudOverlays && (
         <div
-          className={`absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl border text-[11px] font-semibold backdrop-blur-md z-10 shadow-xl ${
+          className={`hidden sm:flex absolute bottom-3 left-3 right-3 flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl border text-[11px] font-semibold backdrop-blur-md z-10 shadow-xl ${
             isLight
               ? 'bg-white/95 border-slate-300 text-slate-900'
               : 'bg-[#09090D]/88 border-white/20 text-white shadow-[0_0_26px_rgba(255,255,255,0.1)]'

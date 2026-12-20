@@ -17,6 +17,7 @@ import {
   Moon,
   RefreshCw,
   Sliders,
+  Smartphone,
   Sun,
   Trash2,
   Upload,
@@ -26,8 +27,13 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { api } from '../lib/api';
-import { formatShortTime, plainAuditAction } from '../lib/plainLabels';
+import {
+  api,
+  getOrCreateRemoteSessionId,
+  pollRemoteAsDesktop,
+  publishRemoteState,
+} from '../lib/api';
+import { formatShortTime, plainAuditAction, plainCityShortName } from '../lib/plainLabels';
 import { soundEngine } from '../lib/soundEngine';
 import { useStudioStore } from '../stores/studioStore';
 import { BrandEmblem, CyberLoadingOverlay } from './CyberHudPrimitives';
@@ -171,6 +177,241 @@ export function Layout() {
   useEffect(() => {
     soundEngine.setInStudio(location.pathname === '/twin');
   }, [location.pathname]);
+
+  const [mobileRemoteConnected, setMobileRemoteConnected] = useState(false);
+  const remoteSessionId = React.useMemo(() => getOrCreateRemoteSessionId(), []);
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
+  const pathnameRef = useRef(location.pathname);
+  pathnameRef.current = location.pathname;
+
+  const pushDesktopRemoteSnapshot = React.useCallback(
+    async (extraAck?: Record<string, unknown> | null) => {
+      try {
+        const s = useStudioStore.getState();
+        const curTwin = s.twin;
+        const curSim = s.simulation;
+        const activeCityObj = s.cities.find((c) => c.city_id === s.activeCityId);
+        const nodeMap = new Map((curTwin?.nodes || []).map((n) => [n.node_id, n]));
+        const outCount: Record<string, number> = {};
+        for (const e of curTwin?.edges || []) {
+          outCount[e.source] = (outCount[e.source] || 0) + 1;
+        }
+        const sortedNodes = [...(curTwin?.nodes || [])].sort((a, b) => {
+          const sa = curSim?.node_states?.[a.node_id]?.status === 'FAILED' ? 0 : (a.criticality_weight >= 1.5 ? 1 : 2);
+          const sb = curSim?.node_states?.[b.node_id]?.status === 'FAILED' ? 0 : (b.criticality_weight >= 1.5 ? 1 : 2);
+          if (sa !== sb) return sa - sb;
+          return (b.population_served || 0) - (a.population_served || 0);
+        });
+        const compactNodes = sortedNodes.slice(0, 80).map((n) => {
+          const st = curSim?.node_states?.[n.node_id];
+          return {
+            id: n.node_id,
+            name: n.name,
+            node_type: n.sector || 'facility',
+            status: String(st?.status || 'OPERATIONAL').toLowerCase(),
+            dependents: outCount[n.node_id] || 0,
+            population_served: n.population_served || 0,
+            failure_reason: st?.causal_reason || '',
+            is_critical: n.criticality_weight >= 1.5,
+          };
+        });
+        const destroyedNodes = (curTwin?.nodes || [])
+          .filter((n) => {
+            const status = curSim?.node_states?.[n.node_id]?.status;
+            return status === 'FAILED' || status === 'DEGRADED';
+          })
+          .slice(0, 60)
+          .map((n) => {
+            const st = curSim?.node_states?.[n.node_id];
+            return {
+              id: n.node_id,
+              name: n.name,
+              node_type: n.sector || 'facility',
+              status: String(st?.status || 'FAILED').toLowerCase(),
+              dependents: outCount[n.node_id] || 0,
+              population_served: n.population_served || 0,
+              failure_reason: st?.causal_reason || '',
+              is_critical: n.criticality_weight >= 1.5,
+            };
+          });
+        const brokenLinks = (curTwin?.edges || [])
+          .filter((e) => {
+            const ss = curSim?.node_states?.[e.source]?.status;
+            const ts = curSim?.node_states?.[e.target]?.status;
+            return ss === 'FAILED' || ts === 'FAILED' || ss === 'DEGRADED';
+          })
+          .slice(0, 60)
+          .map((e) => ({
+            edge_id: e.edge_id || `${e.source}->${e.target}`,
+            source: e.source,
+            source_name: nodeMap.get(e.source)?.name || e.source,
+            target: e.target,
+            target_name: nodeMap.get(e.target)?.name || e.target,
+            dependency_type: e.dependency_type || 'utility',
+            status: 'severed',
+          }));
+
+        const selNode = s.selectedNodeId ? nodeMap.get(s.selectedNodeId) : null;
+        const res = await publishRemoteState(remoteSessionId, {
+          city_id: s.activeCityId,
+          city_name: activeCityObj?.name || curTwin?.city_name || s.activeCityId,
+          route: pathnameRef.current,
+          sound_enabled: s.soundEnabled,
+          theme: s.theme,
+          is_fullscreen: document.body.classList.contains('sarathi-studio-fullscreen'),
+          hazard_type: s.scenario.hazard_type,
+          simulation_active: Boolean(curSim),
+          summary: {
+            nodes_failed: curSim?.summary?.failed_nodes_count ?? destroyedNodes.length,
+            total_nodes: curSim?.summary?.total_nodes ?? (curTwin?.nodes?.length || 0),
+            population_impacted: curSim?.summary?.estimated_people_affected ?? 0,
+            selected_node_id: s.selectedNodeId,
+            selected_node_name: selNode?.name || null,
+          },
+          nodes: compactNodes,
+          destroyed_nodes: destroyedNodes,
+          broken_links: brokenLinks,
+          last_ack: extraAck ?? undefined,
+        });
+        setMobileRemoteConnected(Boolean(res.mobile_connected));
+      } catch {
+        // Ignore transient offline errors
+      }
+    },
+    [remoteSessionId],
+  );
+
+  // Publish live state whenever city, simulation, sound, theme, selection or route changes
+  const { twin: _rmTwin, simulation: _rmSim, activeCityId: _rmCity, selectedNodeId: _rmSel, theme: _rmTheme } = useStudioStore();
+  useEffect(() => {
+    void pushDesktopRemoteSnapshot();
+  }, [
+    pushDesktopRemoteSnapshot,
+    _rmTwin?.city_slug,
+    _rmSim?.scenario_id,
+    _rmSim?.summary?.failed_nodes_count,
+    _rmCity,
+    _rmSel,
+    _rmTheme,
+    soundEnabled,
+    location.pathname,
+  ]);
+
+  // Continuous poll for incoming Mobile Master Portal commands + 2s state heartbeat
+  useEffect(() => {
+    let alive = true;
+    let tick = 0;
+    const poll = async () => {
+      try {
+        const res = await pollRemoteAsDesktop(remoteSessionId);
+        if (!alive) return;
+        setMobileRemoteConnected(Boolean(res.mobile_connected));
+        if (res.commands.length > 0) {
+          for (const cmd of res.commands) {
+            const s = useStudioStore.getState();
+            const act = cmd.action;
+            const pl = (cmd.payload || {}) as Record<string, any>;
+            if (act === 'connect' || act === 'open_studio') {
+              const target = typeof pl.route === 'string' && pl.route.startsWith('/') ? pl.route : '/twin';
+              if (pathnameRef.current !== target) navigateRef.current(target);
+            } else if (act === 'set_sound') {
+              s.setSoundEnabled(Boolean(pl.enabled));
+              await pushDesktopRemoteSnapshot({ command_id: cmd.id, action: act, status: 'ok' });
+            } else if (act === 'set_theme') {
+              s.setTheme(pl.theme === 'dark' ? 'dark' : 'light');
+            } else if (act === 'set_city' && pl.city_id) {
+              if (pathnameRef.current !== '/twin') navigateRef.current('/twin');
+              await s.setActiveCityId(String(pl.city_id));
+            } else if (act === 'collapse_node' && pl.node_id) {
+              const nid = String(pl.node_id);
+              const nextSc = {
+                ...s.scenario,
+                city_id: s.activeCityId,
+                name: `Mobile Collapse: ${String(pl.node_name || nid)}`,
+                hazard_type: 'custom_outage' as const,
+                flood_water_level_m: 0,
+                flood_depth_surge_m: 0,
+                wind_gust_kmh: 25,
+                rainfall_mm_24h: 0,
+                explicit_failed_nodes: Array.from(new Set([...(s.scenario.explicit_failed_nodes || []), nid])),
+              };
+              s.setScenario(nextSc);
+              s.setSelectedNodeId(nid);
+              s.setTwinViewMode('cascade');
+              s.setActiveStepFilter('all');
+              useStudioStore.setState({ activeSequenceState: 5 });
+              const detail = { action: 'focus_node', node_id: nid, dry_collapse: true, ts: Date.now() };
+              try {
+                window.sessionStorage.setItem('sarathi_pending_remote_cmd', JSON.stringify(detail));
+              } catch {
+                // ignore
+              }
+              if (pathnameRef.current !== '/twin') navigateRef.current('/twin');
+              await s.runSimulation(nextSc);
+              window.dispatchEvent(new CustomEvent('sarathi-remote-cmd', { detail }));
+              await pushDesktopRemoteSnapshot({ command_id: cmd.id, action: act, node_id: nid });
+            } else if (act === 'cut_link' && pl.node_id) {
+              const nid = String(pl.node_id);
+              const curTwin = s.twin;
+              const upstream = curTwin ? curTwin.edges.filter((e) => e.target === nid).map((e) => e.source) : [];
+              const failTargets = upstream.length > 0 ? upstream.slice(0, 4) : [nid];
+              const nextSc = {
+                ...s.scenario,
+                city_id: s.activeCityId,
+                name: `Severed Utility Links: ${String(pl.node_name || nid)}`,
+                hazard_type: 'custom_outage' as const,
+                flood_water_level_m: 0,
+                flood_depth_surge_m: 0,
+                wind_gust_kmh: 25,
+                rainfall_mm_24h: 0,
+                explicit_failed_nodes: Array.from(new Set([...(s.scenario.explicit_failed_nodes || []), ...failTargets])),
+              };
+              s.setScenario(nextSc);
+              s.setSelectedNodeId(nid);
+              s.setTwinViewMode('cascade');
+              s.setActiveStepFilter('all');
+              useStudioStore.setState({ activeSequenceState: 5 });
+              const detail = { action: 'focus_node', node_id: nid, dry_collapse: true, ts: Date.now() };
+              try {
+                window.sessionStorage.setItem('sarathi_pending_remote_cmd', JSON.stringify(detail));
+              } catch {
+                // ignore
+              }
+              if (pathnameRef.current !== '/twin') navigateRef.current('/twin');
+              await s.runSimulation(nextSc);
+              window.dispatchEvent(new CustomEvent('sarathi-remote-cmd', { detail }));
+              await pushDesktopRemoteSnapshot({ command_id: cmd.id, action: act, node_id: nid });
+            } else {
+              const detail = { action: act, ...pl, ts: Date.now() };
+              try {
+                window.sessionStorage.setItem('sarathi_pending_remote_cmd', JSON.stringify(detail));
+              } catch {
+                // ignore
+              }
+              if (pathnameRef.current !== '/twin') navigateRef.current('/twin');
+              window.dispatchEvent(new CustomEvent('sarathi-remote-cmd', { detail }));
+            }
+          }
+          await pushDesktopRemoteSnapshot();
+        } else {
+          tick += 1;
+          if (tick % 3 === 0) {
+            await pushDesktopRemoteSnapshot();
+          }
+        }
+      } catch {
+        // Silent retry
+      }
+    };
+    const timer = window.setInterval(() => {
+      void poll();
+    }, 700);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [remoteSessionId, pushDesktopRemoteSnapshot]);
 
   const handleThemeInkWipe = (e: React.MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -338,17 +579,17 @@ export function Layout() {
 
       <div className="w-full flex-1 flex flex-col min-w-0 overflow-hidden">
         <header
-          className={`sticky top-0 z-30 px-6 sm:px-8 border-b flex items-center justify-between gap-4 transition-all duration-200 ct-safe-pad ${
-            headerCompact ? 'py-2 shadow-md' : 'py-3'
+          className={`sticky top-0 z-30 px-3 sm:px-6 lg:px-8 border-b flex items-center justify-between gap-2 sm:gap-4 transition-all duration-200 ct-safe-pad ${
+            headerCompact ? 'py-2 shadow-md' : 'py-2.5 sm:py-3'
           } ${
             isLight ? 'bg-white/95 backdrop-blur border-slate-200' : 'bg-[#050507]/82 backdrop-blur-xl border-white/12'
           }`}
         >
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               aria-label="Open menu"
-              className="lg:hidden p-1.5 rounded-lg border border-slate-300 dark:border-white/20 ct-hit-slop"
+              className="lg:hidden p-1.5 rounded-lg border border-slate-300 dark:border-white/20 ct-hit-slop shrink-0"
               onClick={() => setSidebarOpen(true)}
             >
               <Menu className="w-4 h-4" />
@@ -365,7 +606,7 @@ export function Layout() {
               value={activeCityId}
               disabled={loadingTwin || bootstrapping}
               onChange={(e) => setActiveCityId(e.target.value)}
-              className="ct-input px-2.5 py-1.5 text-xs font-medium min-w-[180px] max-w-[240px]"
+              className="ct-input px-2 sm:px-2.5 py-1.5 text-xs font-medium min-w-0 w-full max-w-[165px] sm:max-w-[240px]"
             >
               {cities.length === 0 && <option value="bhubaneswar">Krypton (Urban Grid)</option>}
               {cities.map((c) => (
@@ -388,6 +629,19 @@ export function Layout() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {mobileRemoteConnected && (
+              <span
+                title="Phone Master Control Portal paired live"
+                className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                  isLight
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                }`}
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>Phone Paired</span>
+              </span>
+            )}
             <div
               className="hidden xl:inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-slate-300/60 dark:border-white/15"
               title="Toggle between Simple Everyday Language and Expert Math Details"
@@ -568,16 +822,20 @@ export function Layout() {
 
         <main
           onScroll={(e) => setHeaderCompact(e.currentTarget.scrollTop > 28)}
-          className="flex-1 overflow-y-auto ct-grid-backdrop p-5 sm:p-7 lg:p-8 pb-20 lg:pb-10"
+          className="flex-1 overflow-y-auto ct-grid-backdrop p-3.5 sm:p-7 lg:p-8 pb-20 lg:pb-10"
         >
           <div className="w-full space-y-6 page-enter">
-            {bootstrapping || loadingTwin ? (
+            {(bootstrapping || loadingTwin) && location.pathname !== '/overview' ? (
               <CyberLoadingOverlay
                 fullHeight
-                title={`Preparing ${activeCityId.toUpperCase()} Studio`}
-                subtitle="Loading real elevation maps, exact 3D architectural buildings, and facility connections..."
-                stages={['Terrain & Maps', '3D Buildings', 'Supply Links', 'AI Forecaster']}
-                estimatedSeconds={8}
+                title={
+                  location.pathname === '/twin'
+                    ? `Preparing ${plainCityShortName(activeCityId)} 3D Studio`
+                    : 'Loading Infrastructure Network'
+                }
+                subtitle="Loading real elevation maps, architectural footprints, and facility connections..."
+                stages={['Terrain & Maps', 'Facilities Graph', 'Supply Links', 'AI Forecaster']}
+                estimatedSeconds={5}
               />
             ) : (
               <Outlet />

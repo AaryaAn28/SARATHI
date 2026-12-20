@@ -48,6 +48,28 @@ export function waitAnimationFrames(frames = 8): Promise<void> {
   });
 }
 
+function captureCanvasCompressed(vp: CityTwin3DHandle): string | null {
+  const cv = vp.getCanvas?.();
+  if (cv && cv.width > 0 && cv.height > 0 && typeof document !== 'undefined') {
+    try {
+      vp.capturePng();
+      const targetW = Math.min(880, cv.width);
+      const targetH = Math.max(1, Math.round((cv.height / cv.width) * targetW));
+      const out = document.createElement('canvas');
+      out.width = targetW;
+      out.height = targetH;
+      const ctx = out.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(cv, 0, 0, targetW, targetH);
+        return out.toDataURL('image/jpeg', 0.84);
+      }
+    } catch {
+      // Fallback below
+    }
+  }
+  return vp.capturePng();
+}
+
 export interface CaptureZoomTarget {
   title: string;
   caption: string;
@@ -84,12 +106,12 @@ export async function runAutoDisasterCaptureSequence(
   try {
     cb.setViewMode('cascade');
     cb.setDisasterActive(true);
-    await waitAnimationFrames(18);
+    await waitAnimationFrames(6);
 
     const vp = cb.getViewport();
     if (!vp) return { main: null, plates: [] };
 
-    const captureTarget = async (tgt: CaptureZoomTarget, frames = 10): Promise<string | null> => {
+    const captureTarget = async (tgt: CaptureZoomTarget, frames = 4): Promise<string | null> => {
       if (tgt.viewMode) cb.setViewMode(tgt.viewMode);
       if (typeof tgt.lon === 'number' && typeof tgt.lat === 'number') {
         vp.focusWorldPoint(tgt.lon, tgt.lat, tgt.elevM ?? 18, tgt.dist ?? 38, tgt.azimuth ?? 0.65, true);
@@ -97,10 +119,10 @@ export async function runAutoDisasterCaptureSequence(
         vp.setPreset(tgt.preset || 'iso');
       }
       await waitAnimationFrames(frames);
-      let img = vp.capturePng();
+      let img = captureCanvasCompressed(vp);
       if (!img) {
-        await waitAnimationFrames(8);
-        img = vp.capturePng();
+        await waitAnimationFrames(4);
+        img = captureCanvasCompressed(vp);
       }
       return img;
     };
@@ -108,7 +130,7 @@ export async function runAutoDisasterCaptureSequence(
     if (cb.zoomTargets && cb.zoomTargets.length > 0) {
       for (let i = 0; i < cb.zoomTargets.length; i++) {
         const tgt = cb.zoomTargets[i];
-        const img = await captureTarget(tgt, i === 0 ? 14 : 10);
+        const img = await captureTarget(tgt, i === 0 ? 5 : 4);
         if (img) {
           if (!main) main = img;
           plates.push({ title: tgt.title, caption: tgt.caption, b64: img });
@@ -119,10 +141,10 @@ export async function runAutoDisasterCaptureSequence(
 
     const captureAfterPreset = async (
       preset: 'iso' | 'lowland' | 'top' | 'horizon',
-      frames = 10,
+      frames = 4,
     ): Promise<string | null> => captureTarget({ title: '', caption: '', preset }, frames);
 
-    const isoPng = await captureAfterPreset('iso', 12);
+    const isoPng = await captureAfterPreset('iso', 5);
     if (isoPng) {
       main = isoPng;
       plates.push({

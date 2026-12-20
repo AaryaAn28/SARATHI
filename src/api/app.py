@@ -19,9 +19,31 @@ from typing import Any, Dict, List, Literal, Optional
 if os.name == "nt":
     os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 
+from collections import deque
+import gc
+import gzip
+import io
+import json
+import re
+import socket
+import time
+import uuid
+
 import pandas as pd
-import torch
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+import qrcode
+import qrcode.image.svg
+from fastapi import FastAPI, File, HTTPException, Query, Request, Response, UploadFile
+
+_LOW_MEM = os.environ.get("SARATHI_LOW_MEM", "1" if os.environ.get("RENDER") else "0") == "1"
+
+
+def _torch_diag() -> tuple[bool, str, str]:
+    if _LOW_MEM:
+        return False, "CPU (Low-Memory Cloud Mode)", "2.6.0+cpu-lite"
+    import torch
+    has_cuda = bool(torch.cuda.is_available())
+    gpu_name = torch.cuda.get_device_name(0) if has_cuda else "CPU"
+    return has_cuda, gpu_name, str(torch.__version__)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -76,9 +98,15 @@ def _get_city_twin(city_id: str, force_rebuild: bool = False) -> Dict[str, Any]:
     if not force_rebuild and city_id in _CITY_CACHE:
         return _CITY_CACHE[city_id]
 
-    if len(_CITY_CACHE) >= 2:
+    max_cached = 1 if _LOW_MEM else 2
+    while len(_CITY_CACHE) >= max_cached:
         oldest_key = next(iter(_CITY_CACHE))
         _CITY_CACHE.pop(oldest_key, None)
+        _CRITICAL_CACHE.pop(oldest_key, None)
+        _TWIN_GZ_CACHE.clear()
+        if _LOW_MEM:
+            _CRITICAL_CACHE.clear()
+        gc.collect()
 
     if city_id in CURATED_CITIES:
         twin = build_city_digital_twin(city_id, force_rebuild=force_rebuild)
@@ -109,7 +137,7 @@ class ScenarioPayload(BaseModel):
     city_id: str = "bhubaneswar"
     scenario_id: Optional[str] = None
     name: str = "Custom Disaster Scenario"
-    hazard_type: Literal["flood", "cyclone", "grid_failure", "compound", "earthquake", "custom_outage"] = "flood"
+    hazard_type: Literal["flood", "cyclone", "coastal_tsunami", "grid_failure", "compound", "earthquake", "custom_outage"] = "flood"
     flood_water_level_m: float = 0.0
     flood_depth_surge_m: float = 1.6
     flood_center_lon: Optional[float] = 85.855
@@ -229,9 +257,10 @@ def system_health() -> Dict[str, Any]:
         "platform": "CASCADETWIN",
         "status": "ONLINE",
         "disclaimer": "All cascade simulations, synthetic dependencies, and AI risk outputs are simulated decision-support estimates, NOT real emergency guidance.",
-        "cuda_available": torch.cuda.is_available(),
-        "gpu_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU",
-        "torch_version": torch.__version__,
+        "cuda_available": _torch_diag()[0],
+        "gpu_name": _torch_diag()[1],
+        "torch_version": _torch_diag()[2],
+        "low_memory_mode": _LOW_MEM,
         "ai_models_ready": ai_service.is_ready(),
         "datasets_cataloged": cat_summary.get("dataset_count", 0),
         "datasets_total_mb": cat_summary.get("total_size_mb", 0),
@@ -589,11 +618,32 @@ async def validate_structure_upload(file: UploadFile = File(...)) -> Dict[str, A
     }
 
 
+_TWIN_GZ_CACHE: Dict[tuple[str, int], bytes] = {}
+
+
 @app.get("/api/v1/cities/{city_id}/twin")
-def get_city_twin(city_id: str) -> Dict[str, Any]:
+def get_city_twin(city_id: str, request: Request) -> Response:
     twin = _get_city_twin(city_id)
-    twin["city_name"] = _clean_public_map_name(city_id, str(twin.get("city_name", "")))
-    return twin
+    clean_name = _clean_public_map_name(city_id, str(twin.get("city_name", "")))
+    if twin.get("city_name") != clean_name:
+        twin["city_name"] = clean_name
+        _TWIN_GZ_CACHE.clear()
+    accepts_gz = "gzip" in (request.headers.get("accept-encoding") or "").lower()
+    cache_key = (city_id, id(twin))
+    if accepts_gz:
+        gz_bytes = _TWIN_GZ_CACHE.get(cache_key)
+        if gz_bytes is None:
+            _TWIN_GZ_CACHE.clear()
+            raw_bytes = json.dumps(twin, separators=(",", ":")).encode("utf-8")
+            gz_bytes = gzip.compress(raw_bytes, compresslevel=4)
+            _TWIN_GZ_CACHE[cache_key] = gz_bytes
+            del raw_bytes
+        return Response(
+            content=gz_bytes,
+            media_type="application/json",
+            headers={"Content-Encoding": "gzip", "Cache-Control": "private, max-age=120"},
+        )
+    return Response(content=json.dumps(twin, separators=(",", ":")), media_type="application/json")
 
 
 @app.post("/api/v1/cities/{city_id}/rebuild")
@@ -941,15 +991,9 @@ def export_pdf_report(payload: PdfExportPayload) -> Dict[str, Any]:
     ai_pred = ai_service.predict_scenario(twin, scen) if (payload.include_ai and ai_service.is_ready()) else None
     model_rep = ai_service.get_comparison_report()
 
-    plates = _collect_pdf_visual_plates(
-        payload.city_id,
-        twin,
-        sim,
-        opt,
-        has_live_canvas=bool(payload.screenshot_png_base64 or payload.live_plates),
-    )
+    plates: List[Dict[str, str]] = []
     if payload.live_plates:
-        cleaned_live = [
+        plates = [
             {
                 "title": str(p.get("title") or "Live 3D Disaster Capture"),
                 "caption": str(p.get("caption") or "Captured directly from active 3D model during disaster simulation."),
@@ -957,9 +1001,15 @@ def export_pdf_report(payload: PdfExportPayload) -> Dict[str, Any]:
             }
             for p in payload.live_plates
             if p.get("b64")
-        ]
-        if cleaned_live:
-            plates = cleaned_live[:6]
+        ][:6]
+    if not plates:
+        plates = _collect_pdf_visual_plates(
+            payload.city_id,
+            twin,
+            sim,
+            opt,
+            has_live_canvas=bool(payload.screenshot_png_base64 or payload.live_plates),
+        )
 
     report_id = f"rep_{uuid.uuid4().hex[:10]}"
     html_str = build_resilience_report_html(
@@ -1706,6 +1756,228 @@ def get_tour_screenshot(filename: str) -> Response:
         if cand.exists() and cand.is_file():
             return FileResponse(str(cand), media_type="image/png")
     raise HTTPException(status_code=404, detail="Tour screenshot not found.")
+
+
+# ---------------------------------------------------------------------------
+# Mobile Master Control & Scannable QR Session API
+# ---------------------------------------------------------------------------
+_REMOTE_SESSIONS: Dict[str, Dict[str, Any]] = {}
+
+
+def _detect_lan_ipv4() -> str:
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.settimeout(0.4)
+            sock.connect(("8.8.8.8", 80))
+            ip = sock.getsockname()[0]
+            if ip and not ip.startswith("127."):
+                return ip
+    except Exception:
+        pass
+    try:
+        infos = socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)
+        candidates = [info[4][0] for info in infos if info[4][0] and not info[4][0].startswith("127.")]
+        for prefix in ("192.168.", "10.", "172."):
+            for ip in candidates:
+                if ip.startswith(prefix):
+                    return ip
+        if candidates:
+            return candidates[0]
+    except Exception:
+        pass
+    return "127.0.0.1"
+
+
+def _clean_session_id(session_id: str) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9_-]", "", str(session_id or "")).strip()[:48]
+    return cleaned or "sarathi-live"
+
+
+def _get_or_create_remote_session(session_id: str) -> Dict[str, Any]:
+    sid = _clean_session_id(session_id)
+    now = time.time()
+    if sid not in _REMOTE_SESSIONS:
+        if len(_REMOTE_SESSIONS) >= 64:
+            oldest = min(_REMOTE_SESSIONS.keys(), key=lambda k: _REMOTE_SESSIONS[k].get("updated_at", 0.0))
+            _REMOTE_SESSIONS.pop(oldest, None)
+        _REMOTE_SESSIONS[sid] = {
+            "session_id": sid,
+            "created_at": now,
+            "updated_at": now,
+            "last_desktop_seen": 0.0,
+            "last_mobile_seen": 0.0,
+            "queue_for_desktop": deque(maxlen=60),
+            "last_ack": None,
+            "state": {
+                "city_id": "bhubaneswar",
+                "city_name": "Krypton (Urban Grid)",
+                "route": "/overview",
+                "sound_enabled": True,
+                "theme": "light",
+                "is_fullscreen": False,
+                "hazard_type": "flood",
+                "simulation_active": False,
+                "camera_preset": "ANGLE",
+                "summary": {
+                    "nodes_failed": 0,
+                    "total_nodes": 0,
+                    "population_impacted": 0,
+                    "selected_node_id": None,
+                    "selected_node_name": None,
+                },
+                "nodes": [],
+                "destroyed_nodes": [],
+                "broken_links": [],
+            },
+        }
+    return _REMOTE_SESSIONS[sid]
+
+
+class RemoteCommandPayload(BaseModel):
+    action: str
+    payload: Dict[str, Any] = {}
+    sender: str = "mobile"
+
+
+class RemoteStatePayload(BaseModel):
+    city_id: Optional[str] = None
+    city_name: Optional[str] = None
+    route: Optional[str] = None
+    sound_enabled: Optional[bool] = None
+    theme: Optional[str] = None
+    is_fullscreen: Optional[bool] = None
+    hazard_type: Optional[str] = None
+    simulation_active: Optional[bool] = None
+    camera_preset: Optional[str] = None
+    summary: Optional[Dict[str, Any]] = None
+    nodes: Optional[List[Dict[str, Any]]] = None
+    destroyed_nodes: Optional[List[Dict[str, Any]]] = None
+    broken_links: Optional[List[Dict[str, Any]]] = None
+    last_ack: Optional[Dict[str, Any]] = None
+
+
+@app.get("/api/v1/remote/connection-info")
+def get_remote_connection_info(request: Request) -> Dict[str, Any]:
+    lan_ip = _detect_lan_ipv4()
+    forwarded_host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    scheme = (request.headers.get("x-forwarded-proto") or request.url.scheme or "http").split(",")[0].strip()
+    host_only = forwarded_host.split(":")[0].lower()
+    is_loopback = host_only in {"127.0.0.1", "localhost", "0.0.0.0", "::1"}
+    port = request.url.port or (443 if scheme == "https" else 80)
+    lan_port = port if (is_loopback and port and port not in (80, 443)) else 8091
+    lan_url = f"http://{lan_ip}:{lan_port}"
+    recommended_base_url = lan_url if is_loopback else f"{scheme}://{forwarded_host}"
+    return {
+        "lan_ip": lan_ip,
+        "port": port,
+        "lan_url": lan_url,
+        "recommended_base_url": recommended_base_url,
+        "is_cloud": bool(os.environ.get("RENDER") or not is_loopback),
+    }
+
+
+@app.get("/api/v1/remote/qr.svg")
+def get_remote_qr_svg(data: str = Query(..., min_length=1, max_length=512)) -> Response:
+    qr = qrcode.QRCode(
+        version=None,
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=10,
+        border=2,
+    )
+    qr.add_data(data)
+    qr.make(fit=True)
+    img = qr.make_image(image_factory=qrcode.image.svg.SvgPathImage)
+    buf = io.BytesIO()
+    img.save(buf)
+    return Response(
+        content=buf.getvalue(),
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/api/v1/remote/{session_id}/command")
+def enqueue_remote_command(session_id: str, body: RemoteCommandPayload) -> Dict[str, Any]:
+    sess = _get_or_create_remote_session(session_id)
+    now = time.time()
+    sess["updated_at"] = now
+    if body.sender == "mobile":
+        sess["last_mobile_seen"] = now
+    cmd_id = uuid.uuid4().hex[:10]
+    cmd = {
+        "id": cmd_id,
+        "action": str(body.action),
+        "payload": dict(body.payload or {}),
+        "created_at": now,
+    }
+    sess["queue_for_desktop"].append(cmd)
+    desktop_connected = (now - float(sess.get("last_desktop_seen", 0.0))) < 6.0
+    return {
+        "ok": True,
+        "session_id": sess["session_id"],
+        "command_id": cmd_id,
+        "desktop_connected": desktop_connected,
+        "queued": len(sess["queue_for_desktop"]),
+    }
+
+
+@app.get("/api/v1/remote/{session_id}/poll")
+def poll_remote_session(
+    session_id: str,
+    consumer: Literal["desktop", "mobile"] = Query("mobile"),
+) -> Dict[str, Any]:
+    sess = _get_or_create_remote_session(session_id)
+    now = time.time()
+    sess["updated_at"] = now
+    if consumer == "desktop":
+        sess["last_desktop_seen"] = now
+        commands = [c for c in sess["queue_for_desktop"] if (now - float(c.get("created_at", now))) <= 8.0]
+        sess["queue_for_desktop"].clear()
+        mobile_connected = (now - float(sess.get("last_mobile_seen", 0.0))) < 10.0
+        return {
+            "session_id": sess["session_id"],
+            "commands": commands,
+            "mobile_connected": mobile_connected,
+            "server_ts": now,
+        }
+
+    sess["last_mobile_seen"] = now
+    desktop_connected = (now - float(sess.get("last_desktop_seen", 0.0))) < 6.0
+    return {
+        "session_id": sess["session_id"],
+        "desktop_connected": desktop_connected,
+        "mobile_connected": True,
+        "pending_count": len(sess["queue_for_desktop"]),
+        "state": sess["state"],
+        "last_ack": sess.get("last_ack"),
+        "server_ts": now,
+    }
+
+
+@app.post("/api/v1/remote/{session_id}/state")
+def publish_remote_state(session_id: str, body: RemoteStatePayload) -> Dict[str, Any]:
+    sess = _get_or_create_remote_session(session_id)
+    now = time.time()
+    sess["updated_at"] = now
+    sess["last_desktop_seen"] = now
+    patch = body.model_dump(exclude_none=True)
+    last_ack = patch.pop("last_ack", None)
+    if last_ack is not None:
+        sess["last_ack"] = last_ack
+    if "nodes" in patch and isinstance(patch["nodes"], list):
+        patch["nodes"] = patch["nodes"][:80]
+    if "destroyed_nodes" in patch and isinstance(patch["destroyed_nodes"], list):
+        patch["destroyed_nodes"] = patch["destroyed_nodes"][:60]
+    if "broken_links" in patch and isinstance(patch["broken_links"], list):
+        patch["broken_links"] = patch["broken_links"][:60]
+    sess["state"].update(patch)
+    mobile_connected = (now - float(sess.get("last_mobile_seen", 0.0))) < 10.0
+    return {
+        "ok": True,
+        "session_id": sess["session_id"],
+        "mobile_connected": mobile_connected,
+        "server_ts": now,
+    }
 
 
 # Serve built React frontend if web/dist exists

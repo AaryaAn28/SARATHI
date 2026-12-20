@@ -1,6 +1,6 @@
 # S.A.R.A.T.H.I / CASCADETWIN — 15-Slide PPT Content & Light-Mode Visuals
 
-> **Generated:** 2026-12-20T04:59:31.170105+00:00  
+> **Generated:** 2026-12-20T08:23:51.998733+00:00  
 > **Structure:** Organized under the **7 Mandatory Headings** (*Problem Statement, Proposed Solution, Target Users, Technical Approach, Market and Business Potential, Scalability and Future Scope, If We Had More Time*) with Light-Mode verified screenshots across Breaking News, AI Model Benchmarks, 3D Studio, and Optimization.
 
 ---
@@ -134,16 +134,16 @@
 
 ---
 
-## Slide 11 — Target Users
+## Slide 11 — Target Users & Mobile QR Field Control
 **Section:** `3. TARGET USERS`  
-**Light-Mode Visual:** ![Slide 11 — Target Users](screenshots/light_18_disaster_simulator_light.png)  
-**Server Image URL:** http://127.0.0.1:8091/api/v1/tour/screenshots/light_18_disaster_simulator_light.png  
-**Visual Summary:** Disaster Simulator custom parameter controls, sector failure bars, and step-by-step cascade timeline in Light Mode.
+**Light-Mode Visual:** ![Slide 11 — Target Users & Mobile QR Field Control](screenshots/light_18_disaster_simulator_qr.png)  
+**Server Image URL:** http://127.0.0.1:8091/api/v1/tour/screenshots/light_18_disaster_simulator_qr.png  
+**Visual Summary:** Disaster Simulator with Coastal Tsunami presets, plain-English behavior explainer, and scannable QR Code Phone Master Control Portal in Light Mode.
 
 - State & Municipal Disaster Management Authorities (SDMA / City EOC): pre-monsoon flood staging, cyclone readiness & hospital priority mapping.
-- Power & Water Utility Operators: diagnosing N-1 substation exposure, drainage pump bottlenecks, and mobile generator deployment schedules.
+- Power & Water Utility Operators: diagnosing N-1 substation exposure, drainage pump bottlenecks, and handheld QR phone remote field control.
 - Hospital & Emergency Response Networks: auditing power, water, fuel, and road reachability before extreme weather arrives.
-- Urban Planners, Smart City Teams & Resilient Corridor Developers: stress-testing new urban developments via GeoJSON/CSV upload.
+- Urban Planners & Field Briefers: scan the Disaster Simulator QR card to auto-open Krypton 3D Studio on desktop, collapse buildings, cut links, and toggle audio directly from mobile.
 - Infrastructure Insurers & Climate Finance Teams: pricing multi-sector cascade exposure and quantifying CapEx resilience ROI.
 
 ---

@@ -156,17 +156,6 @@
     },
     {
       "num": 15,
-      "filename": "light_18_disaster_simulator_light.png",
-      "section": "4. Data Ingestion & Dependency Analysis (Light Mode)",
-      "title": "Disaster Simulator \u2014 Hazard Sliders & Domino Wave Timeline (Light Mode)",
-      "what_shown": "Full Light Mode view of custom flood elevation, surge depth, 24h rainfall, cyclone wind speed, manual building outage buttons, public service breakdown bars, and chronological domino failure timeline.",
-      "what_works_and_limits": "Working: Every slider recomputes physical threshold breaches and downstream multi-hop failures dynamically.",
-      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_18_disaster_simulator_light.png",
-      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_18_disaster_simulator_light.png",
-      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_18_disaster_simulator_light.png"
-    },
-    {
-      "num": 16,
       "filename": "light_19_ai_simple_summary_light.png",
       "section": "5. AI Model Results & Evaluation Proof (Light Mode)",
       "title": "AI Risk Calculator \u2014 Plain-English Simple View Results (Light Mode)",
@@ -177,7 +166,7 @@
       "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_19_ai_simple_summary_light.png"
     },
     {
-      "num": 17,
+      "num": 16,
       "filename": "light_20_ai_simple_scrolled_table_light.png",
       "section": "5. AI Model Results & Evaluation Proof (Light Mode)",
       "title": "AI Building-by-Building Forecast \u2014 Opaque Light Sticky Header",
@@ -188,7 +177,7 @@
       "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_20_ai_simple_scrolled_table_light.png"
     },
     {
-      "num": 18,
+      "num": 17,
       "filename": "light_21_ai_expert_benchmarks_top.png",
       "section": "5. AI Model Results & Evaluation Proof (Light Mode)",
       "title": "AI Model Results (Expert View) \u2014 7-Model Unseen-City Benchmark Table",
@@ -199,7 +188,7 @@
       "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_21_ai_expert_benchmarks_top.png"
     },
     {
-      "num": 19,
+      "num": 18,
       "filename": "light_22_ai_expert_regressors_weights.png",
       "section": "5. AI Model Results & Evaluation Proof (Light Mode)",
       "title": "AI Model Results \u2014 Validation Stack Weights & Impact Regressors",
@@ -210,7 +199,7 @@
       "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_22_ai_expert_regressors_weights.png"
     },
     {
-      "num": 20,
+      "num": 19,
       "filename": "light_23_ai_expert_feature_drivers_leakage.png",
       "section": "5. AI Model Results & Evaluation Proof (Light Mode)",
       "title": "AI Model Results \u2014 Top Feature Drivers & Zero-Leakage Audit",
@@ -221,7 +210,7 @@
       "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_23_ai_expert_feature_drivers_leakage.png"
     },
     {
-      "num": 21,
+      "num": 20,
       "filename": "light_24_protection_planner_light.png",
       "section": "6. Optimization, Human Impact & Datasets (Light Mode)",
       "title": "Protection Planner \u2014 MILP Optimization & Before/After Divider (Light Mode)",
@@ -232,7 +221,7 @@
       "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_24_protection_planner_light.png"
     },
     {
-      "num": 22,
+      "num": 21,
       "filename": "light_25_people_and_reports_light.png",
       "section": "6. Optimization, Human Impact & Datasets (Light Mode)",
       "title": "People & Reports \u2014 Human Impact & 60-Run Weather Uncertainty (Light Mode)",
@@ -243,7 +232,7 @@
       "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_25_people_and_reports_light.png"
     },
     {
-      "num": 23,
+      "num": 22,
       "filename": "light_26_datasets_catalog_preview_light.png",
       "section": "6. Optimization, Human Impact & Datasets (Light Mode)",
       "title": "City Data & Maps \u2014 70 Cataloged Datasets & Live Sample Inspector (Light Mode)",
@@ -252,6 +241,50 @@
       "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_26_datasets_catalog_preview_light.png",
       "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_26_datasets_catalog_preview_light.png",
       "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_26_datasets_catalog_preview_light.png"
+    },
+    {
+      "num": 23,
+      "filename": "light_18_disaster_simulator_qr.png",
+      "section": "4. Dependencies & Cascade Simulator (Light Mode)",
+      "title": "Disaster Simulator & Scannable QR Mobile Master Portal",
+      "what_shown": "Interactive hazard parameter sliders, Coastal Tsunami / Cyclone / Earthquake / Flood auto-presets with plain-English explanation, and high-contrast scannable QR Code pairing the PC session to any smartphone on the same Wi-Fi LAN or live cloud URL.",
+      "what_works_and_limits": "Working: Verified in Playwright (QR SVG renders cleanly and switches desktop directly into Krypton 3D Studio on scan).",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_18_disaster_simulator_qr.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_18_disaster_simulator_qr.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_18_disaster_simulator_qr.png"
+    },
+    {
+      "num": 24,
+      "filename": "light_27_mobile_master_portal.png",
+      "section": "7. Mobile QR Master Control Portal (Light Mode)",
+      "title": "Phone Master Control Portal \u2014 Live Paired Studio Remote",
+      "what_shown": "Touch-first smartphone portal opened from the QR code: shows PC Paired status, one-tap Sound On/Off sync, city & camera controls, hazard launchpad, and facility Collapse / Cut Utility Links buttons.",
+      "what_works_and_limits": "Working: Verified E2E bidirectional sound sync and instant automatic PC navigation to /twin.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_27_mobile_master_portal.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_27_mobile_master_portal.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_27_mobile_master_portal.png"
+    },
+    {
+      "num": 25,
+      "filename": "light_28_studio_mobile_collapse_focus.png",
+      "section": "7. Mobile QR Master Control Portal (Light Mode)",
+      "title": "Desktop Krypton 3D Studio Auto-Redirected & Zoomed After Mobile Collapse",
+      "what_shown": "Desktop Krypton 3D Studio after tapping 'Collapse Building' on the phone: automatically redirected into /twin, zoomed the 3D camera directly onto the collapsed node, updated sidebar failure telemetry, and displays 'Phone Paired' in the header.",
+      "what_works_and_limits": "Working: Camera focus, Building & Utility inspector, and live cascade graph update synchronously.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_28_studio_mobile_collapse_focus.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_28_studio_mobile_collapse_focus.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_28_studio_mobile_collapse_focus.png"
+    },
+    {
+      "num": 26,
+      "filename": "light_29_mobile_destroyed_cut_links.png",
+      "section": "7. Mobile QR Master Control Portal (Light Mode)",
+      "title": "Mobile Portal Synced Destroyed Facilities & Cut Network Links Feed",
+      "what_shown": "Phone screen live feed right after collapsing a facility and cutting feeder links: displays total destroyed buildings, residents impacted, tap-to-zoom destroyed assets list, and exact severed Source -> Target utility channels.",
+      "what_works_and_limits": "Working: Live sub-second state sync between desktop simulation engine and handheld remote controller.",
+      "local_path": "C:\\Users\\Aryan kumar\\.gemini\\antigravity\\scratch\\CASCADETWIN\\reports\\screenshots\\light_29_mobile_destroyed_cut_links.png",
+      "dl_path": "C:\\Users\\Aryan kumar\\Downloads\\SARATHI_Slide_Presentation\\screenshots\\light_29_mobile_destroyed_cut_links.png",
+      "http_url": "http://127.0.0.1:8091/api/v1/tour/screenshots/light_29_mobile_destroyed_cut_links.png"
     }
   ],
   "errors": []

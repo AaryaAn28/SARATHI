@@ -129,6 +129,7 @@ export function plainActionTitle(raw?: string | null): string {
 export function plainHazardName(hazard?: string | null): string {
   const map: Record<string, string> = {
     flood: 'River & Rain Flood',
+    coastal_tsunami: 'Coastal Tsunami Surge',
     cyclone: 'Severe Cyclone & Wind',
     grid_failure: 'Power Grid Failure',
     compound: 'Storm + Flood Combo',

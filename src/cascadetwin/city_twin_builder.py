@@ -11,10 +11,7 @@ import math
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import geopandas as gpd
 import numpy as np
-import rasterio
-from rasterio.transform import rowcol
 from shapely.geometry import LineString, MultiLineString, MultiPolygon, Point, Polygon
 from shapely.ops import transform as shp_transform
 from shapely.strtree import STRtree
@@ -150,6 +147,7 @@ def _sample_raster(src, lon: float, lat: float, default: float = 0.0) -> float:
     if src is None:
         return default
     try:
+        from rasterio.transform import rowcol
         r, c = rowcol(src.transform, lon, lat)
         if 0 <= r < src.height and 0 <= c < src.width:
             val = float(src.read(1, window=((r, r + 1), (c, c + 1)))[0, 0])
@@ -164,6 +162,7 @@ def _sum_raster_radius(src, lon: float, lat: float, radius_deg: float = 0.015) -
     if src is None:
         return 0.0
     try:
+        from rasterio.transform import rowcol
         r0, c0 = rowcol(src.transform, lon - radius_deg, lat + radius_deg)
         r1, c1 = rowcol(src.transform, lon + radius_deg, lat - radius_deg)
         r_min, r_max = max(0, min(r0, r1)), min(src.height, max(r0, r1) + 1)
@@ -180,6 +179,8 @@ def _sum_raster_radius(src, lon: float, lat: float, radius_deg: float = 0.015) -
 def _resample_grid(raster_path: Path, bbox: Tuple[float, float, float, float], n: int = 80, agg: str = "mean") -> List[List[float]]:
     if not raster_path.exists():
         return [[25.0] * n for _ in range(n)]
+    import rasterio
+    from rasterio.transform import rowcol
     min_lon, min_lat, max_lon, max_lat = bbox
     with rasterio.open(raster_path) as src:
         r0, c0 = rowcol(src.transform, min_lon, max_lat)
@@ -674,13 +675,19 @@ def _extract_city_scene_layers(
     min_lon, min_lat, max_lon, max_lat = bbox
     dlon = max(1e-5, max_lon - min_lon)
     dlat = max(1e-5, max_lat - min_lat)
-    dem_src = rasterio.open(dem_path) if dem_path.exists() else None
-    pop_src = rasterio.open(pop_path) if pop_path.exists() else None
+    dem_src = None
+    pop_src = None
+    gpd = None
+    if dem_path.exists() or pop_path.exists() or road_file.exists() or bldg_file.exists():
+        import rasterio
+        dem_src = rasterio.open(dem_path) if dem_path.exists() else None
+        pop_src = rasterio.open(pop_path) if pop_path.exists() else None
 
     # 1. Extract complete real road network in UTM Zone 45N (EPSG:32645 meters) FIRST so buildings never overlap roads!
     roads_3d: List[Dict[str, Any]] = []
     road_buffers_m: List[Any] = []
     if road_file.exists():
+        import geopandas as gpd
         gdf_r = gpd.read_file(road_file, bbox=bbox)
         if len(gdf_r) > 0:
             tier_rank = {
@@ -726,6 +733,7 @@ def _extract_city_scene_layers(
     measured_levels_cnt = 0
     estimated_height_cnt = 0
     if bldg_file.exists():
+        import geopandas as gpd
         gdf_b = gpd.read_file(bldg_file, bbox=bbox)
         if len(gdf_b) > 0:
             gdf_b = gdf_b[gdf_b.geometry.notnull()].copy()
@@ -1027,8 +1035,12 @@ def build_city_digital_twin(city_slug: str = "bhubaneswar", force_rebuild: bool 
     pop_path = PROJECT_ROOT / "data" / "processed" / "worldpop_bhubaneswar_2024_100m.tif"
     wc_path = PROJECT_ROOT / "data" / "processed" / "esa_worldcover_10m_bhubaneswar.tif"
 
-    dem_src = rasterio.open(dem_path) if dem_path.exists() else None
-    pop_src = rasterio.open(pop_path) if pop_path.exists() else None
+    dem_src = None
+    pop_src = None
+    if dem_path.exists() or pop_path.exists():
+        import rasterio
+        dem_src = rasterio.open(dem_path) if dem_path.exists() else None
+        pop_src = rasterio.open(pop_path) if pop_path.exists() else None
 
     nodes: List[Dict[str, Any]] = []
     min_lon, min_lat, max_lon, max_lat = bbox
@@ -1078,6 +1090,7 @@ def build_city_digital_twin(city_slug: str = "bhubaneswar", force_rebuild: bool 
     hc_file = osm_dir / f"osm_{city_slug}_healthcare_raw.geojson"
     real_hosp_candidates: List[Dict[str, Any]] = []
     if hc_file.exists():
+        import geopandas as gpd
         gdf_hc = gpd.read_file(hc_file)
         if len(gdf_hc) > 0:
             gdf_hc = gdf_hc[gdf_hc["amenity"] == "hospital"].copy()
@@ -1112,6 +1125,7 @@ def build_city_digital_twin(city_slug: str = "bhubaneswar", force_rebuild: bool 
     # 2. Anchor Real OSM Emergency / Fire Facilities & Infrastructure Features
     em_file = osm_dir / f"osm_{city_slug}_emergency_facilities_raw.geojson"
     if em_file.exists():
+        import geopandas as gpd
         gdf_em = gpd.read_file(em_file)
         fire_pts = []
         for _, r in gdf_em.iterrows():
@@ -1124,6 +1138,7 @@ def build_city_digital_twin(city_slug: str = "bhubaneswar", force_rebuild: bool 
 
     infra_file = osm_dir / f"osm_{city_slug}_infrastructure_features_raw.gpkg"
     if infra_file.exists():
+        import geopandas as gpd
         gdf_inf = gpd.read_file(infra_file)
         sub_pts, tel_pts, bridge_pts, fuel_pts = [], [], [], []
         for _, r in gdf_inf.iterrows():

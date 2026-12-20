@@ -12,6 +12,7 @@ import { CascadeLabPage } from './pages/CascadeLabPage';
 import { AIPredictionPage } from './pages/AIPredictionPage';
 import { OptimizerPage } from './pages/OptimizerPage';
 import { ImpactUncertaintyPage } from './pages/ImpactUncertaintyPage';
+import RemoteControlPage from './pages/RemoteControlPage';
 
 class StudioErrorBoundary extends Component<{ children: React.ReactNode }, { hasError: boolean; message: string }> {
   constructor(props: { children: React.ReactNode }) {
@@ -64,6 +65,8 @@ export function App() {
             <Route path="/impact" element={<ImpactUncertaintyPage />} />
             <Route path="*" element={<Navigate to="/overview" replace />} />
           </Route>
+          <Route path="/remote/:sessionId" element={<RemoteControlPage />} />
+          <Route path="/remote" element={<RemoteControlPage />} />
         </Routes>
       </BrowserRouter>
     </StudioErrorBoundary>

@@ -28,7 +28,7 @@ export function PdfAutoCaptureRig() {
 
   useEffect(() => {
     const handler = async () => {
-      await waitAnimationFrames(14);
+      await waitAnimationFrames(4);
       const cur = latestRef.current;
       const cityLabel = plainCityShortName(cur.activeCityId, cur.twin?.city_name);
       return runAutoDisasterCaptureSequence({

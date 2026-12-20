@@ -1,7 +1,7 @@
 # S.A.R.A.T.H.I / CASCADETWIN — Complete Light-Mode System, Breaking News & AI Results Report
 
-> **Generated:** 2026-12-20T04:59:26.381235+00:00  
-> **Captured Screens:** **23 Full Light-Mode Verified Screenshots**  
+> **Generated:** 2026-12-20T08:23:46.925157+00:00  
+> **Captured Screens:** **26 Full Light-Mode Verified Screenshots**  
 > **Contents:** Live Light-Mode walkthrough of every UI module, dedicated Breaking News emergency broadcast coverage (Rain Flood, Cyclone, Earthquake, Coastal Tsunami), full AI Model Training & Unseen-City Evaluation Results (`97.27%` accuracy / `0.9969 ROC-AUC`), exact architectural behavior, and system limitations.
 
 ## How the AI Models Were Trained, What Was Used & How Accuracy Was Achieved
@@ -160,18 +160,9 @@
 - **What Is Happening:** Interactive 3D Dependency Graph showing distinct facility shapes (Hospital +Cross, Gold Substation Crystal, Fuel Cylinder, Water Tank, Telecom Cone) with Green/Amber/Red rings and Most Critical Facilities ranking table in Light Mode.
 - **Working Status & Limitations:** Working: Filter by Online/Backup/Offline, add custom redundant backup feeders, or click any hub to trace downstream cascades.
 
-### 15. Disaster Simulator — Hazard Sliders & Domino Wave Timeline (Light Mode)
-
-![Disaster Simulator — Hazard Sliders & Domino Wave Timeline (Light Mode)](screenshots/light_18_disaster_simulator_light.png)
-
-- **Server Image URL:** http://127.0.0.1:8091/api/v1/tour/screenshots/light_18_disaster_simulator_light.png
-- **Local File:** [`light_18_disaster_simulator_light.png`](file:///C:/Users/Aryan kumar/Downloads/SARATHI_Slide_Presentation/screenshots/light_18_disaster_simulator_light.png)
-- **What Is Happening:** Full Light Mode view of custom flood elevation, surge depth, 24h rainfall, cyclone wind speed, manual building outage buttons, public service breakdown bars, and chronological domino failure timeline.
-- **Working Status & Limitations:** Working: Every slider recomputes physical threshold breaches and downstream multi-hop failures dynamically.
-
 ## 5. AI Model Results & Evaluation Proof (Light Mode)
 
-### 16. AI Risk Calculator — Plain-English Simple View Results (Light Mode)
+### 15. AI Risk Calculator — Plain-English Simple View Results (Light Mode)
 
 ![AI Risk Calculator — Plain-English Simple View Results (Light Mode)](screenshots/light_19_ai_simple_summary_light.png)
 
@@ -180,7 +171,7 @@
 - **What Is Happening:** Light Mode AI Risk Calculator summary cards (19 Places Very Likely to Fail, 100% Prediction Accuracy matching city tests, 84% Certainty, 5,67,118 Residents Affected) above the Building-by-Building Forecast table translating GNN+Ensemble predictions into clear English reasons.
 - **Working Status & Limitations:** Working: Filter chips switch between All Buildings, High Risk (>=70%), and Borderline Cases.
 
-### 17. AI Building-by-Building Forecast — Opaque Light Sticky Header
+### 16. AI Building-by-Building Forecast — Opaque Light Sticky Header
 
 ![AI Building-by-Building Forecast — Opaque Light Sticky Header](screenshots/light_20_ai_simple_scrolled_table_light.png)
 
@@ -189,7 +180,7 @@
 - **What Is Happening:** Scrolled Building-by-Building table in Light Mode proving clean opaque white sticky column header alignment and crisp plain-English risk causes per substation, water plant, pump station, and hospital.
 - **Working Status & Limitations:** Working: Eliminates table scroll overlap while surfacing actionable facility outage probabilities.
 
-### 18. AI Model Results (Expert View) — 7-Model Unseen-City Benchmark Table
+### 17. AI Model Results (Expert View) — 7-Model Unseen-City Benchmark Table
 
 ![AI Model Results (Expert View) — 7-Model Unseen-City Benchmark Table](screenshots/light_21_ai_expert_benchmarks_top.png)
 
@@ -198,7 +189,7 @@
 - **What Is Happening:** Expert Validation Panel displaying strict unseen-city split evaluation (367 train / 86 val / 87 locked test cities = 40,504 unseen test nodes across 696 scenarios on NVIDIA GeForce RTX 4050) and full side-by-side comparison table across all 7 trained classifiers (Meta-Stacked Calibrated Ensemble reaching 97.27% accuracy, 0.9969 ROC-AUC, 0.9985 PR-AUC, 0.9937 cascade-only ROC-AUC; CascadeGNN-JK 5-Hop GATv2+SAGE reaching 97.23% accuracy and 0.9967 ROC-AUC in 99.57 ms).
 - **Working Status & Limitations:** Working: Transparently exposes exact metrics across both full graph nodes and cascade-only non-directly-hit nodes; Limitation: Trained on synthetic generated city topologies calibrated to real DEM/OSM distributions.
 
-### 19. AI Model Results — Validation Stack Weights & Impact Regressors
+### 18. AI Model Results — Validation Stack Weights & Impact Regressors
 
 ![AI Model Results — Validation Stack Weights & Impact Regressors](screenshots/light_22_ai_expert_regressors_weights.png)
 
@@ -207,7 +198,7 @@
 - **What Is Happening:** Shows validation-selected ensemble stacking weights (CascadeGNN 51.22%, LightGBM 46.20%, PyTorch Residual MLP 2.58%), Scenario Impact Regressors (Service Disruption % GNN+Topology Ensemble R²=0.9327, MAE=2.88%), and top XGBoost engineered drivers.
 - **Working Status & Limitations:** Working: Stacked calibrator trained strictly on held-out validation logits prevents overfitting.
 
-### 20. AI Model Results — Top Feature Drivers & Zero-Leakage Audit
+### 19. AI Model Results — Top Feature Drivers & Zero-Leakage Audit
 
 ![AI Model Results — Top Feature Drivers & Zero-Leakage Audit](screenshots/light_23_ai_expert_feature_drivers_leakage.png)
 
@@ -218,7 +209,7 @@
 
 ## 6. Optimization, Human Impact & Datasets (Light Mode)
 
-### 21. Protection Planner — MILP Optimization & Before/After Divider (Light Mode)
+### 20. Protection Planner — MILP Optimization & Before/After Divider (Light Mode)
 
 ![Protection Planner — MILP Optimization & Before/After Divider (Light Mode)](screenshots/light_24_protection_planner_light.png)
 
@@ -227,7 +218,7 @@
 - **What Is Happening:** Light Mode Protection Planner displaying HiGHS MILP budget summary ($135k of $160k budget saving +4,17,365 citizens & +13 facilities, 35% drop in disruption), Before vs After drag divider, prioritized step cards, and full evaluated action matrix.
 - **Working Status & Limitations:** Working: Exact 0-1 knapsack optimization; interactive drag handle glides between baseline losses and recommended protection outcomes.
 
-### 22. People & Reports — Human Impact & 60-Run Weather Uncertainty (Light Mode)
+### 21. People & Reports — Human Impact & 60-Run Weather Uncertainty (Light Mode)
 
 ![People & Reports — Human Impact & 60-Run Weather Uncertainty (Light Mode)](screenshots/light_25_people_and_reports_light.png)
 
@@ -236,7 +227,7 @@
 - **What Is Happening:** Light Mode citizen impact metrics (5,46,711 affected residents, 6 hospitals offline, 66.7% drinking water loss), Monte Carlo 60-storm boundary uncertainty range (518k-820k hit, 64% Weather Prediction Clarity), and one-click Export PDF/CSV/GeoJSON/Mail bar.
 - **Working Status & Limitations:** Working: Quantifies boundary-uncertain nodes; Export PDF simulates peak disaster, captures zoomed evidence photos, builds plain-English report, and resets.
 
-### 23. City Data & Maps — 70 Cataloged Datasets & Live Sample Inspector (Light Mode)
+### 22. City Data & Maps — 70 Cataloged Datasets & Live Sample Inspector (Light Mode)
 
 ![City Data & Maps — 70 Cataloged Datasets & Live Sample Inspector (Light Mode)](screenshots/light_26_datasets_catalog_preview_light.png)
 
@@ -244,3 +235,43 @@
 - **Local File:** [`light_26_datasets_catalog_preview_light.png`](file:///C:/Users/Aryan kumar/Downloads/SARATHI_Slide_Presentation/screenshots/light_26_datasets_catalog_preview_light.png)
 - **What Is Happening:** Light Mode Dataset Library (15 Weather & Flood files, 17 Maps & Elevation files, 6 Utility Benchmarks, 1,165 MB total) with live row preview table open on the right.
 - **Working Status & Limitations:** Working: Clearly labels Real Public Data, Processed Real Data, Engineering Benchmarks, and Simulation Labels with starter test kit buttons.
+
+## 4. Dependencies & Cascade Simulator (Light Mode)
+
+### 23. Disaster Simulator & Scannable QR Mobile Master Portal
+
+![Disaster Simulator & Scannable QR Mobile Master Portal](screenshots/light_18_disaster_simulator_qr.png)
+
+- **Server Image URL:** http://127.0.0.1:8091/api/v1/tour/screenshots/light_18_disaster_simulator_qr.png
+- **Local File:** [`light_18_disaster_simulator_qr.png`](file:///C:/Users/Aryan kumar/Downloads/SARATHI_Slide_Presentation/screenshots/light_18_disaster_simulator_qr.png)
+- **What Is Happening:** Interactive hazard parameter sliders, Coastal Tsunami / Cyclone / Earthquake / Flood auto-presets with plain-English explanation, and high-contrast scannable QR Code pairing the PC session to any smartphone on the same Wi-Fi LAN or live cloud URL.
+- **Working Status & Limitations:** Working: Verified in Playwright (QR SVG renders cleanly and switches desktop directly into Krypton 3D Studio on scan).
+
+## 7. Mobile QR Master Control Portal (Light Mode)
+
+### 24. Phone Master Control Portal — Live Paired Studio Remote
+
+![Phone Master Control Portal — Live Paired Studio Remote](screenshots/light_27_mobile_master_portal.png)
+
+- **Server Image URL:** http://127.0.0.1:8091/api/v1/tour/screenshots/light_27_mobile_master_portal.png
+- **Local File:** [`light_27_mobile_master_portal.png`](file:///C:/Users/Aryan kumar/Downloads/SARATHI_Slide_Presentation/screenshots/light_27_mobile_master_portal.png)
+- **What Is Happening:** Touch-first smartphone portal opened from the QR code: shows PC Paired status, one-tap Sound On/Off sync, city & camera controls, hazard launchpad, and facility Collapse / Cut Utility Links buttons.
+- **Working Status & Limitations:** Working: Verified E2E bidirectional sound sync and instant automatic PC navigation to /twin.
+
+### 25. Desktop Krypton 3D Studio Auto-Redirected & Zoomed After Mobile Collapse
+
+![Desktop Krypton 3D Studio Auto-Redirected & Zoomed After Mobile Collapse](screenshots/light_28_studio_mobile_collapse_focus.png)
+
+- **Server Image URL:** http://127.0.0.1:8091/api/v1/tour/screenshots/light_28_studio_mobile_collapse_focus.png
+- **Local File:** [`light_28_studio_mobile_collapse_focus.png`](file:///C:/Users/Aryan kumar/Downloads/SARATHI_Slide_Presentation/screenshots/light_28_studio_mobile_collapse_focus.png)
+- **What Is Happening:** Desktop Krypton 3D Studio after tapping 'Collapse Building' on the phone: automatically redirected into /twin, zoomed the 3D camera directly onto the collapsed node, updated sidebar failure telemetry, and displays 'Phone Paired' in the header.
+- **Working Status & Limitations:** Working: Camera focus, Building & Utility inspector, and live cascade graph update synchronously.
+
+### 26. Mobile Portal Synced Destroyed Facilities & Cut Network Links Feed
+
+![Mobile Portal Synced Destroyed Facilities & Cut Network Links Feed](screenshots/light_29_mobile_destroyed_cut_links.png)
+
+- **Server Image URL:** http://127.0.0.1:8091/api/v1/tour/screenshots/light_29_mobile_destroyed_cut_links.png
+- **Local File:** [`light_29_mobile_destroyed_cut_links.png`](file:///C:/Users/Aryan kumar/Downloads/SARATHI_Slide_Presentation/screenshots/light_29_mobile_destroyed_cut_links.png)
+- **What Is Happening:** Phone screen live feed right after collapsing a facility and cutting feeder links: displays total destroyed buildings, residents impacted, tap-to-zoom destroyed assets list, and exact severed Source -> Target utility channels.
+- **Working Status & Limitations:** Working: Live sub-second state sync between desktop simulation engine and handheld remote controller.

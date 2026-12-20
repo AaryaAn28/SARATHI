@@ -13,3 +13,17 @@ services:
         value: "1"
       - key: CHROME_BIN
         value: /usr/bin/chromium
+      - key: SARATHI_LOW_MEM
+        value: "1"
+      - key: MALLOC_ARENA_MAX
+        value: "2"
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: MKL_NUM_THREADS
+        value: "1"
+      - key: NUMEXPR_NUM_THREADS
+        value: "1"
+      - key: LOKY_MAX_CPU_COUNT
+        value: "1"

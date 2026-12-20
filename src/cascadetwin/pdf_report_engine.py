@@ -141,15 +141,20 @@ def _clean_png_b64(raw_b64: Optional[str]) -> Optional[str]:
     if not raw_b64:
         return None
     cleaned = raw_b64.strip()
-    if cleaned.startswith("data:image/png;base64,"):
-        cleaned = cleaned.split(",", 1)[1]
+    mime = "image/png"
+    if cleaned.startswith("data:image/"):
+        head, cleaned = cleaned.split(",", 1)
+        if "jpeg" in head or "jpg" in head:
+            mime = "image/jpeg"
     try:
         raw = base64.b64decode(cleaned, validate=True)
         if raw.startswith(b"\x89PNG\r\n\x1a\n"):
-            return base64.b64encode(raw).decode("ascii")
+            return f"data:image/png;base64,{base64.b64encode(raw).decode('ascii')}"
+        if raw.startswith(b"\xff\xd8\xff"):
+            return f"data:image/jpeg;base64,{base64.b64encode(raw).decode('ascii')}"
+        return f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"
     except Exception:
         return None
-    return None
 
 
 def _clean_pdf_city_label(raw: Any) -> str:
@@ -195,7 +200,7 @@ def build_resilience_report_html(
         cleaned_plates.append({
             "title": f"{clean_city_title} — Live Krypton 3D Snapshot",
             "caption": "Captured directly from your active Krypton Studio 3D scene (buildings, hazard state, and active layers).",
-            "b64": clean_img,
+            "src": clean_img,
         })
     for vp in visual_plates or []:
         c_b64 = _clean_png_b64(vp.get("b64"))
@@ -203,7 +208,7 @@ def build_resilience_report_html(
             cleaned_plates.append({
                 "title": _clean_pdf_city_label(_plain_en(vp.get("title", "Selected City Model View"))),
                 "caption": _clean_pdf_city_label(_plain_en(vp.get("caption", ""))),
-                "b64": c_b64,
+                "src": c_b64,
             })
 
     spatial_rows = "\n".join(
@@ -228,7 +233,7 @@ def build_resilience_report_html(
         cards = "\n".join(
             f"""<div class="vis-card">
                   <div class="vis-title">{_esc(pl['title'])}</div>
-                  <img src="data:image/png;base64,{pl['b64']}" alt="{_esc(pl['title'])}"/>
+                  <img src="{pl['src']}" alt="{_esc(pl['title'])}"/>
                   <div class="vis-cap"><b>What Is Shown &amp; Why:</b> {_esc(pl['caption'])}</div>
                 </div>"""
             for pl in cleaned_plates[:6]

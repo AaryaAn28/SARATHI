@@ -51,7 +51,7 @@ DEPENDENCY_TYPES = (
 class HazardScenario:
     scenario_id: str
     name: str
-    hazard_type: Literal["flood", "cyclone", "grid_failure", "compound", "earthquake", "custom_outage"]
+    hazard_type: Literal["flood", "cyclone", "coastal_tsunami", "grid_failure", "compound", "earthquake", "custom_outage"]
     flood_water_level_m: float = 0.0  # absolute elevation threshold or flood stage above baseline
     flood_depth_surge_m: float = 0.0  # surge applied over low-lying susceptible nodes
     flood_center: Optional[Tuple[float, float]] = None  # (lon, lat)
@@ -192,9 +192,14 @@ def _evaluate_initial_hazard(
         local_inundation = max(0.0, gross_water - flood_wall)
 
     if local_inundation > flood_tol:
+        msg = (
+            f"Coastal tsunami wave surged inland ({local_inundation:.2f}m above {flood_wall:.1f}m seawall protection)"
+            if scenario.hazard_type in ("tsunami", "coastal_tsunami")
+            else f"Direct flood inundation ({local_inundation:.2f}m above {flood_wall:.1f}m protection)"
+        )
         return (
             True,
-            f"Direct flood inundation ({local_inundation:.2f}m above {flood_wall:.1f}m protection)",
+            msg,
             round(local_inundation, 3),
         )
 
@@ -305,7 +310,12 @@ def compute_spatial_flood_field(
     lats = np.linspace(max_lat, min_lat, out_n)
     lon_g, lat_g = np.meshgrid(lons, lats)
 
-    has_flood_driver = scenario.flood_depth_surge_m > 0.05 or scenario.flood_water_level_m > 0.0 or scenario.rainfall_mm_24h > 115.0
+    has_flood_driver = scenario.hazard_type != "earthquake" and (
+        scenario.hazard_type in ("tsunami", "coastal_tsunami")
+        or scenario.flood_depth_surge_m > 0.05
+        or scenario.flood_water_level_m > 0.0
+        or scenario.rainfall_mm_24h > 115.0
+    )
     if not has_flood_driver:
         zero_g = np.zeros_like(sub_e)
         return {

@@ -236,30 +236,67 @@ def optimize_interventions(
             },
         }
 
-    # Score each candidate's true causal marginal value via simulator
+    node_meta_map: Dict[str, Dict[str, Any]] = {
+        n["node_id"]: n for n in graph_dict.get("nodes", [])
+    }
+    out_edges_map: Dict[str, List[str]] = {}
+    for e in graph_dict.get("edges", []):
+        out_edges_map.setdefault(e["source"], []).append(e["target"])
+    base_states = baseline.get("node_states", {})
+
+    # Score each candidate's true causal marginal value + exact supported facilities via simulator
     scored: List[Tuple[InterventionAction, float, Dict[str, Any]]] = []
     for act in feasible:
         sim_act = simulate_cascade(graph_dict, scenario, interventions=[act])
         s = sim_act["summary"]
+        sim_act_states = sim_act.get("node_states", {})
         people_saved = max(0, base_sum["estimated_people_affected"] - s["estimated_people_affected"])
         weight_saved = max(0.0, base_sum["weighted_impact_score"] - s["weighted_impact_score"])
         hosp_saved = max(0, base_sum["hospitals_offline"] - s["hospitals_offline"])
         nodes_saved = max(0, base_sum["failed_nodes_count"] - s["failed_nodes_count"])
         value_score = weight_saved * 15.0 + hosp_saved * 40.0 + people_saved / 2500.0 + nodes_saved * 4.0
+
+        supported_if_fixed: List[Dict[str, Any]] = []
+        still_unsupported_count = 0
+        for nid, st_after in sim_act_states.items():
+            st_before = base_states.get(nid, {})
+            after_ok = st_after.get("status") == "OPERATIONAL"
+            before_bad = st_before.get("status") in ("FAILED", "DEGRADED")
+            if before_bad and after_ok:
+                nd_info = node_meta_map.get(nid, {})
+                supported_if_fixed.append({
+                    "node_id": nid,
+                    "name": st_after.get("name", nd_info.get("name", nid)),
+                    "sector": st_after.get("sector", nd_info.get("sector", "facility")),
+                    "population_served": int(nd_info.get("population_served", 0) or 0),
+                    "relationship": "Direct Protection Target" if nid == act.target_node_id else "Downstream Facility Supported",
+                    "previous_failure_reason": st_before.get("causal_reason", "Outage under baseline hazard"),
+                })
+            elif not after_ok:
+                still_unsupported_count += 1
+        supported_if_fixed.sort(key=lambda x: (0 if x["relationship"].startswith("Direct") else 1, -x["population_served"]))
+
+        target_info = node_meta_map.get(act.target_node_id, {})
         scored.append((
             act,
             round(value_score, 3),
             {
                 "action_id": act.action_id,
                 "target_node_id": act.target_node_id,
+                "target_node_name": target_info.get("name", act.target_node_id),
+                "target_sector": target_info.get("sector", "facility"),
                 "action_type": act.action_type,
                 "title": act.title,
+                "description": act.description,
                 "cost_usd_k": act.cost_usd_k,
                 "marginal_people_saved": people_saved,
                 "marginal_nodes_saved": nodes_saved,
                 "marginal_hospitals_saved": hosp_saved,
                 "value_score": round(value_score, 3),
                 "cost_efficiency": round(value_score / max(act.cost_usd_k, 1.0), 4),
+                "supported_nodes_if_fixed": supported_if_fixed,
+                "downstream_unlocked_count": sum(1 for x in supported_if_fixed if x["node_id"] != act.target_node_id),
+                "still_unsupported_count": still_unsupported_count,
             },
         ))
 
@@ -307,10 +344,103 @@ def optimize_interventions(
     optimized_sim = simulate_cascade(graph_dict, scenario, interventions=selected_actions)
     opt_sum = optimized_sim["summary"]
     total_cost = round(sum(a.cost_usd_k for a in selected_actions), 2)
+    remaining_budget = round(max(0.0, float(budget_usd_k) - total_cost), 2)
+    selected_targets = {a.target_node_id: a for a in selected_actions}
+    cheapest_fix_by_node: Dict[str, InterventionAction] = {}
+    for cand_act in candidates:
+        cur_best = cheapest_fix_by_node.get(cand_act.target_node_id)
+        if cur_best is None or cand_act.cost_usd_k < cur_best.cost_usd_k:
+            cheapest_fix_by_node[cand_act.target_node_id] = cand_act
 
     evaluated_sorted = sorted([meta for _, _, meta in scored], key=lambda m: m["value_score"], reverse=True)
     for m in evaluated_sorted:
         m["selected"] = m["action_id"] in selected_ids
+        unlocked = int(m.get("downstream_unlocked_count", 0))
+        t_name = m.get("target_node_name", m["target_node_id"])
+        if m["selected"]:
+            m["why_decision"] = (
+                f"Chosen for {t_name}: directly protects it and unlocks {unlocked} downstream facilities, "
+                f"saving {m['marginal_people_saved']:,} residents for ${m['cost_usd_k']}k."
+            )
+        elif m["target_node_id"] in selected_targets:
+            chosen_act = selected_targets[m["target_node_id"]]
+            m["why_decision"] = (
+                f"Skipped because {t_name} is already protected by '{chosen_act.title}' (${chosen_act.cost_usd_k}k)."
+            )
+        elif float(m["cost_usd_k"]) > remaining_budget:
+            m["why_decision"] = (
+                f"Skipped due to budget limit: costs ${m['cost_usd_k']}k (remaining budget ${remaining_budget}k); "
+                f"if funded, it would save {m['marginal_nodes_saved']} facilities and {m['marginal_people_saved']:,} people."
+            )
+        else:
+            m["why_decision"] = (
+                f"Lower priority under ${budget_usd_k}k cap: other actions protected more people or hospitals per $1k."
+            )
+
+    opt_states = optimized_sim.get("node_states", {})
+    directly_protected: List[Dict[str, Any]] = []
+    cascade_supported: List[Dict[str, Any]] = []
+    still_unsupported: List[Dict[str, Any]] = []
+
+    for nid, st_after in opt_states.items():
+        st_before = base_states.get(nid, {})
+        nd_info = node_meta_map.get(nid, {})
+        pop_srv = int(nd_info.get("population_served", 0) or 0)
+        after_status = st_after.get("status", "OPERATIONAL")
+        before_bad = st_before.get("status") in ("FAILED", "DEGRADED")
+        if after_status == "OPERATIONAL" and nid in selected_targets:
+            act_here = selected_targets[nid]
+            directly_protected.append({
+                "node_id": nid,
+                "name": st_after.get("name", nd_info.get("name", nid)),
+                "sector": st_after.get("sector", nd_info.get("sector", "facility")),
+                "population_served": pop_srv,
+                "action_title": act_here.title,
+                "cost_usd_k": act_here.cost_usd_k,
+                "reason": f"Directly protected by {act_here.title} against baseline outage.",
+            })
+        elif after_status == "OPERATIONAL" and before_bad:
+            upstream_supporters = [
+                selected_targets[eid_src].title
+                for e in graph_dict.get("edges", [])
+                if e.get("target") == nid and (eid_src := e.get("source")) in selected_targets
+            ]
+            cascade_supported.append({
+                "node_id": nid,
+                "name": st_after.get("name", nd_info.get("name", nid)),
+                "sector": st_after.get("sector", nd_info.get("sector", "facility")),
+                "population_served": pop_srv,
+                "supported_by": upstream_supporters[0] if upstream_supporters else "Protected upstream feeder network",
+                "reason": f"Kept working because upstream supply stayed online instead of: {st_before.get('causal_reason', 'cascade loss')}.",
+            })
+        elif after_status != "OPERATIONAL":
+            ch_act = cheapest_fix_by_node.get(nid)
+            deps_count = len(out_edges_map.get(nid, []))
+            still_unsupported.append({
+                "node_id": nid,
+                "name": st_after.get("name", nd_info.get("name", nid)),
+                "sector": st_after.get("sector", nd_info.get("sector", "facility")),
+                "population_served": pop_srv,
+                "status": after_status,
+                "causal_reason": st_after.get("causal_reason", "Exposed beyond current protection scope"),
+                "downstream_dependents_count": deps_count,
+                "cheapest_fix_title": ch_act.title if ch_act else None,
+                "cheapest_fix_cost_usd_k": ch_act.cost_usd_k if ch_act else None,
+            })
+
+    still_unsupported.sort(key=lambda x: (-x["population_served"], -x["downstream_dependents_count"]))
+    over_budget_high_impact = [
+        {
+            "action_id": act.action_id,
+            "target_node_id": act.target_node_id,
+            "target_node_name": node_meta_map.get(act.target_node_id, {}).get("name", act.target_node_id),
+            "title": act.title,
+            "cost_usd_k": act.cost_usd_k,
+            "needed_extra_budget_usd_k": round(max(0.0, float(act.cost_usd_k) - float(budget_usd_k)), 1),
+        }
+        for act in candidates
+        if float(act.cost_usd_k) > float(budget_usd_k)
+    ][:6]
 
     return {
         "budget_usd_k": budget_usd_k,
@@ -323,6 +453,17 @@ def optimize_interventions(
         "optimized_summary": opt_sum,
         "selected_interventions": [m for m in evaluated_sorted if m["selected"]],
         "evaluated_candidates": evaluated_sorted[:20],
+        "support_overview": {
+            "directly_protected": directly_protected,
+            "cascade_supported": cascade_supported,
+            "still_unsupported": still_unsupported,
+            "over_budget_options": over_budget_high_impact,
+            "why_plan_chosen": (
+                f"Under a ${budget_usd_k}k limit, HiGHS MILP spent ${total_cost}k across {len(selected_actions)} highest-leverage fixes, "
+                f"directly hardening {len(directly_protected)} sites and indirectly supporting {len(cascade_supported)} downstream services "
+                f"while leaving {len(still_unsupported)} lower-priority or under-budgeted sites still exposed."
+            ),
+        },
         "improvement": {
             "people_saved": base_sum["estimated_people_affected"] - opt_sum["estimated_people_affected"],
             "nodes_saved": base_sum["failed_nodes_count"] - opt_sum["failed_nodes_count"],

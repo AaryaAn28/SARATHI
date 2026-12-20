@@ -7,16 +7,22 @@
 **Real-Time 3D Urban Digital Twin, Cross-Sector Cascading Failure Simulator, 5-Hop GNN Ensemble (`0.9969 ROC-AUC`) & HiGHS MILP Budget Optimizer**
 
 <p>
+  <a href="https://sarathi-cascadetwin.onrender.com">
+    <img src="https://img.shields.io/badge/LIVE_DEMO-sarathi--cascadetwin.onrender.com-1e6b47?style=for-the-badge&logo=render&logoColor=white" alt="Live Demo" />
+  </a>
+  &nbsp;
   <a href="https://render.com/deploy?repo=https://github.com/AaryaAn28/SARATHI">
     <img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render" />
   </a>
   &nbsp;
   <img src="https://img.shields.io/badge/ROC--AUC-0.9969-0284c7?style=for-the-badge" alt="ROC-AUC 0.9969" />
   <img src="https://img.shields.io/badge/Accuracy-97.27%25-10b981?style=for-the-badge" alt="Accuracy 97.27%" />
-  <img src="https://img.shields.io/badge/FastAPI-0.115+-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/FastAPI-0.141+-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
   <img src="https://img.shields.io/badge/Three.js-WebGL_3D-000000?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js" />
   <img src="https://img.shields.io/badge/PyTorch_Geometric-5--Hop_GNN-ee4c2c?style=for-the-badge&logo=pytorch&logoColor=white" alt="PyG" />
 </p>
+
+> **Live Web Application:** [**https://sarathi-cascadetwin.onrender.com**](https://sarathi-cascadetwin.onrender.com)
 
 > **Simulated Decision-Support Prototype Notice:** Public basemaps, elevation tiles (Copernicus DEM GLO-30), OpenStreetMap footprints/roads, WorldPop density rasters, and hazard archives anchor the digital twin. Cross-sector utility linkages and cascade outage simulations are engineering decision-support models — **not** live emergency dispatch telemetry.
 
@@ -59,6 +65,8 @@ Flooding a single primary power substation or felling trees across a bridge corr
 | <img src="./reports/screenshots/light_10_breaking_news_tsunami.png" width="460" /> | <img src="./reports/screenshots/light_12_studio_earthquake_collapse_light.png" width="460" /> |
 | **AI Model Unseen-City Benchmark Results** | **HiGHS MILP Protection & Before/After Split** |
 | <img src="./reports/screenshots/light_21_ai_expert_benchmarks_top.png" width="460" /> | <img src="./reports/screenshots/light_24_protection_planner_light.png" width="460" /> |
+| **Disaster Simulator + Scannable QR Portal Card** | **Phone Master Control & Live 3D Collapse Sync** |
+| <img src="./reports/screenshots/light_18_disaster_simulator_qr.png" width="460" /> | <img src="./reports/screenshots/light_28_studio_mobile_collapse_focus.png" width="460" /> |
 
 ---
 
@@ -73,10 +81,14 @@ Flooding a single primary power substation or felling trees across a bridge corr
 - **Upload & Build Any City (`GeoJSON` / `CSV`) (`/upload-studio`)**:
   - Validates coordinates, geometry, and naming schema upfront; auto-classifies hospitals, malls, bridges, housing blocks, and utilities; generates 20 site stress scenarios for residual AI calibration; redirects straight into interactive `/twin`.
   - Ready-to-download starter kits included in [`testing/`](./testing): `boron_coastal_harbor.geojson`, `cobalt_mountain_grid.geojson`, `radium_metro_corridor.csv`, and `iridium_industrial_delta.geojson`.
-- **3D Asset Connections (`/graph`) & Cascade Simulator (`/cascade`)**:
-  - Distinct sector 3D geometry (Hospital `+Cross`, Gold Power Crystal, Fuel Tank, Water Cylinder, Telecom Mast) with Green/Amber/Red operational halos and Hour-by-Hour timeline playback.
-- **Exact HiGHS MILP Protection Planner (`/optimize`) & Auto-PDF Reports (`/impact`)**:
-  - Optimizes flood walls, mobile generators, seismic retrofits, and tree-clearing crews within CapEx budget (`+4,17,365` residents protected for `$135k` out of `$160k`), visualized via an interactive **Before vs After Drag Divider** and downloadable zoomed-evidence PDF reports.
+- **3D Asset Connections (`/graph`) & Cascade Simulator (`/cascade`) + Phone QR Remote Portal (`/remote/:sessionId`)**:
+  - Distinct sector 3D geometry (Hospital `+Cross`, Gold Power Crystal, Fuel Tank, Water Cylinder, Telecom Mast) with Green/Amber/Red operational halos and Hour-by-Hour timeline playback across River Flood, Coastal Tsunami Surge, Severe Cyclone, Earthquake, Power Grid Outage, and Manual Shutdown modes.
+  - Built-in **Scannable QR Master Control Portal**: scanning the QR code on `/cascade` opens a mobile control panel (`/remote/:sessionId`) on any smartphone over Wi-Fi LAN or live HTTPS, automatically switches the desktop browser straight into **Krypton 3D Studio (`/twin`)**, syncs audio on/off live, triggers disasters, and lets presenters tap **Collapse Building** or **Cut Utility Links** to fly the desktop 3D camera onto the damaged asset while streaming destroyed facilities and severed feeder links back to the phone screen.
+- **Explainable AI Risk Calculator (`/ai`), Supported vs Unsupported Protection Planner (`/optimize`) & Fast PDF Reports (`/impact`)**:
+  - Starts in crisp **Light Mode** directly on `/overview`, with optimized WebGL studio rendering (GLB template caching, single-pass ACES tone mapping, `webglcontextlost` recovery) and gzip-cached city graphs.
+  - **AI Risk Calculator (`/ai`)** explains *why* every building received its outage score (barrier headroom, ground elevation, backup hours, upstream feeders) and lets you expand `Supports X Downstream` to trace dependent hospitals, pumps, and towers.
+  - **HiGHS MILP Protection Planner (`/optimize`)** solves exact CapEx budgets (`+4,17,365` residents protected for `$135k` out of `$160k`), explains why every action was picked or skipped, and includes a **Show Supported vs Unsupported** inspector + single-action modal (`If Fixed, See What It Supports & Misses`) showing directly hardened facilities, downstream cascading rescues, and remaining gaps with 1-click `+Fund Fix`.
+  - Visualized via interactive **Before vs After Drag Divider** and fast compressed-plate Chromium PDF reports.
 
 ---
 
@@ -119,7 +131,7 @@ Flooding a single primary power substation or felling trees across a bridge corr
 This repository includes pre-configured [`render.yaml`](./render.yaml), multi-stage [`Dockerfile`](./Dockerfile), [`.dockerignore`](./.dockerignore), and clean [`requirements.txt`](./requirements.txt):
 
 1. Click **Deploy to Render** above (or connect `AaryaAn28/SARATHI` as a Blueprint / Web Service in Render).
-2. Render automatically uses `render.yaml` (`runtime: docker`) to build `web/dist` via Node 20 and launch FastAPI + Chromium on `0.0.0.0:$PORT`.
+2. Render automatically uses `render.yaml` (`runtime: docker`) on Python 3.12 (`MALLOC_ARENA_MAX=2`, single-thread BLAS/LOKY, and auto `SARATHI_LOW_MEM=1` cloud memory mode) to keep container RAM well within Render Free Tier's `512 MB` limit (~`173 MB` boot RSS, ~`315 MB` peak across 3D twins, LightGBM/HistGB inference, and HiGHS optimization) while still running the full PyTorch + 5-Hop GNN + XGBoost stack on GPU/local machines.
 3. Health probe verifies live readiness at `GET /api/v1/system/health`.
 
 ---

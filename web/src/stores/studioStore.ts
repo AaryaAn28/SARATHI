@@ -70,7 +70,9 @@ interface StudioState {
   errorBanner: string | null;
 
   toggleTheme: () => void;
+  setTheme: (next: 'dark' | 'light') => void;
   toggleSound: () => void;
+  setSoundEnabled: (enabled: boolean) => void;
   toggleExpertMode: () => void;
   setActiveCityId: (cityId: string) => Promise<void>;
   refreshTwinAndCritical: () => Promise<void>;
@@ -141,13 +143,16 @@ function scheduleAutoDismiss(set: any, key: string) {
 function readInitialTheme(): 'dark' | 'light' {
   try {
     const saved = typeof window !== 'undefined' ? window.localStorage.getItem('sarathi_theme') : null;
-    const t = saved === 'light' ? 'light' : 'dark';
+    const t = saved === 'dark' ? 'dark' : 'light';
     if (typeof document !== 'undefined') {
       document.documentElement.classList.toggle('dark', t === 'dark');
     }
     return t;
   } catch {
-    return 'dark';
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.remove('dark');
+    }
+    return 'light';
   }
 }
 
@@ -205,10 +210,25 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     set({ theme: next });
   },
 
+  setTheme: (next: 'dark' | 'light') => {
+    try {
+      window.localStorage.setItem('sarathi_theme', next);
+    } catch {
+      // Safe fallback in restricted environments
+    }
+    document.documentElement.classList.toggle('dark', next === 'dark');
+    set({ theme: next });
+  },
+
   toggleSound: () => {
     const next = !get().soundEnabled;
     soundEngine.setEnabled(next);
     set({ soundEnabled: next });
+  },
+
+  setSoundEnabled: (enabled: boolean) => {
+    soundEngine.setEnabled(Boolean(enabled));
+    set({ soundEnabled: Boolean(enabled) });
   },
 
   toggleExpertMode: () => set((s) => ({ expertMode: !s.expertMode })),
@@ -465,6 +485,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       const firstScenario = presets[0] ? { ...presets[0], city_id: cityId } : { ...DEFAULT_SCENARIO, city_id: cityId };
       set({ activeCityId: cityId, twin, presets, scenario: firstScenario, loadingTwin: false });
       const sim = await get().runSimulation(firstScenario);
+      if (CITY_BUNDLE_CACHE.size >= 1) {
+        CITY_BUNDLE_CACHE.clear();
+      }
       CITY_BUNDLE_CACHE.set(cityId, {
         twin,
         presets,

@@ -335,7 +335,22 @@ export function Twin3DStudioPage() {
       };
       setScenario(eqSc);
       await runSimulation(eqSc);
-    } else if (scenario.hazard_type === 'cyclone' || scenario.hazard_type === 'earthquake') {
+    } else if (chosen === 'coastal_tsunami') {
+      const tsSc = {
+        ...basePreset,
+        city_id: activeCityId,
+        scenario_id: `${activeCityId}_coastal_tsunami`,
+        name: 'Coastal Tsunami Surge Wave',
+        hazard_type: 'coastal_tsunami' as const,
+        flood_water_level_m: 28.0,
+        flood_depth_surge_m: 3.2,
+        wind_gust_kmh: 75,
+        rainfall_mm_24h: 65,
+        explicit_failed_nodes: [],
+      };
+      setScenario(tsSc);
+      await runSimulation(tsSc);
+    } else if (scenario.hazard_type === 'cyclone' || scenario.hazard_type === 'earthquake' || scenario.hazard_type === 'coastal_tsunami') {
       setScenario(basePreset);
       await runSimulation(basePreset);
     } else if (!simulation) {
@@ -366,6 +381,117 @@ export function Twin3DStudioPage() {
     await applyHazardForOrigin(chosen);
     setShowBreakingNews(true);
   };
+
+  const remoteHandlersRef = useRef({
+    launchDisasterBroadcast,
+    toggleFullscreen,
+    setShowFloodPlane,
+    setShowRain,
+    setDroneActive,
+    setShowHelicopters,
+    setSelectedNodeId,
+    setSelectedBuilding,
+    setActiveStepFilter,
+    setTwinViewMode,
+    setLiveFloodRunning,
+    setPlaying,
+    setContinuousProgress,
+  });
+  remoteHandlersRef.current = {
+    launchDisasterBroadcast,
+    toggleFullscreen,
+    setShowFloodPlane,
+    setShowRain,
+    setDroneActive,
+    setShowHelicopters,
+    setSelectedNodeId,
+    setSelectedBuilding,
+    setActiveStepFilter,
+    setTwinViewMode,
+    setLiveFloodRunning,
+    setPlaying,
+    setContinuousProgress,
+  };
+
+  useEffect(() => {
+    const applyRemoteCmd = (detail: Record<string, any>) => {
+      if (!detail || !detail.action) return;
+      const h = remoteHandlersRef.current;
+      const act = String(detail.action);
+      if (act === 'focus_node' && detail.node_id) {
+        const nid = String(detail.node_id);
+        h.setSelectedBuilding(null);
+        h.setSelectedNodeId(nid);
+        if (detail.dry_collapse) {
+          h.setShowFloodPlane(false);
+          h.setShowRain(false);
+          h.setLiveFloodRunning(false);
+          h.setPlaying(false);
+          h.setContinuousProgress(0);
+          h.setTwinViewMode('cascade');
+          h.setActiveStepFilter('all');
+        }
+        vpRef.current?.focusNode(nid);
+        window.setTimeout(() => {
+          vpRef.current?.focusNode(nid);
+        }, 420);
+      } else if (act === 'trigger_disaster') {
+        const hz = String(detail.hazard_type || 'flood');
+        const origin: FloodOriginMode =
+          hz === 'coastal_tsunami'
+            ? 'coastal_tsunami'
+            : hz === 'cyclone'
+              ? 'cyclone'
+              : hz === 'earthquake'
+                ? 'earthquake'
+                : hz === 'grid_failure'
+                  ? 'north_surge'
+                  : 'rain_thunder';
+        void h.launchDisasterBroadcast(origin);
+      } else if (act === 'dry_reset') {
+        h.setLiveFloodRunning(false);
+        h.setPlaying(false);
+        h.setContinuousProgress(0);
+        h.setShowRain(false);
+        h.setShowFloodPlane(false);
+        h.setShowHelicopters(false);
+        h.setDroneActive(false);
+        h.setActiveStepFilter(-1);
+        useStudioStore.getState().resetScenarioToPreset();
+      } else if (act === 'set_camera') {
+        const p = String(detail.preset || 'ANGLE').toUpperCase();
+        const mapped: 'iso' | 'top' | 'lowland' | 'horizon' =
+          p === 'TOP' ? 'top' : p === 'LOWLAND' ? 'lowland' : p === 'HORIZON' ? 'horizon' : 'iso';
+        vpRef.current?.setPreset(mapped);
+      } else if (act === 'toggle_fullscreen') {
+        h.toggleFullscreen();
+      } else if (act === 'toggle_drone') {
+        h.setDroneActive((v: boolean) => !v);
+      } else if (act === 'toggle_helicopters') {
+        h.setShowHelicopters((v: boolean) => !v);
+      }
+    };
+
+    try {
+      const raw = window.sessionStorage.getItem('sarathi_pending_remote_cmd');
+      if (raw) {
+        window.sessionStorage.removeItem('sarathi_pending_remote_cmd');
+        const parsed = JSON.parse(raw);
+        if (parsed && (!parsed.ts || Date.now() - Number(parsed.ts) < 20000)) {
+          window.setTimeout(() => applyRemoteCmd(parsed), 240);
+        }
+      }
+    } catch {
+      // Ignore storage error
+    }
+
+    const onEvt = (e: Event) => {
+      const ce = e as CustomEvent<Record<string, any>>;
+      applyRemoteCmd(ce.detail || {});
+    };
+    window.addEventListener('sarathi-remote-cmd', onEvt);
+    return () => window.removeEventListener('sarathi-remote-cmd', onEvt);
+  }, [twin?.city_slug]);
 
   const latestStudioRef = useRef({
     activeCityId,
@@ -1136,7 +1262,7 @@ export function Twin3DStudioPage() {
                   ? 'fixed inset-0 z-[9990] w-screen h-dvh bg-[#050507]'
                   : isFullscreen
                     ? 'fixed inset-0 z-[9985] w-screen h-dvh bg-[#050507]'
-                    : 'relative h-[calc(100vh-235px)] min-h-[580px] rounded-2xl overflow-hidden'
+                    : 'relative h-[48vh] min-h-[360px] sm:h-[calc(100vh-235px)] sm:min-h-[540px] rounded-2xl overflow-hidden'
               }
             >
               <CityTwin3DViewport

@@ -160,11 +160,143 @@ export interface CityTwin {
   };
 }
 
+export interface RemoteConnectionInfo {
+  lan_ip: string;
+  port: number;
+  lan_url: string;
+  recommended_base_url: string;
+  is_cloud: boolean;
+}
+
+export interface RemoteNodeSummary {
+  id: string;
+  name: string;
+  node_type: string;
+  status: string;
+  dependents: number;
+  population_served: number;
+  failure_reason?: string;
+  is_critical?: boolean;
+}
+
+export interface RemoteBrokenLink {
+  edge_id: string;
+  source: string;
+  source_name: string;
+  target: string;
+  target_name: string;
+  dependency_type: string;
+  status: string;
+}
+
+export interface RemoteDesktopState {
+  city_id: string;
+  city_name: string;
+  route: string;
+  sound_enabled: boolean;
+  theme: 'light' | 'dark';
+  is_fullscreen: boolean;
+  hazard_type: string;
+  simulation_active: boolean;
+  camera_preset: string;
+  summary: {
+    nodes_failed: number;
+    total_nodes: number;
+    population_impacted: number;
+    selected_node_id?: string | null;
+    selected_node_name?: string | null;
+  };
+  nodes: RemoteNodeSummary[];
+  destroyed_nodes: RemoteNodeSummary[];
+  broken_links: RemoteBrokenLink[];
+}
+
+export interface RemoteCommandItem {
+  id: string;
+  action: string;
+  payload: Record<string, unknown>;
+  created_at: number;
+}
+
+export function getOrCreateRemoteSessionId(): string {
+  const key = 'sarathi_remote_session';
+  try {
+    const existing = window.localStorage.getItem(key);
+    if (existing && /^[a-zA-Z0-9_-]{3,48}$/.test(existing)) return existing;
+    const created = `sarathi-${Math.random().toString(36).slice(2, 8)}`;
+    window.localStorage.setItem(key, created);
+    return created;
+  } catch {
+    return 'sarathi-live';
+  }
+}
+
+export function getRemoteQrSvgUrl(targetUrl: string): string {
+  return `/api/v1/remote/qr.svg?data=${encodeURIComponent(targetUrl)}`;
+}
+
+export async function getRemoteConnectionInfo(): Promise<RemoteConnectionInfo> {
+  const res = await fetch('/api/v1/remote/connection-info');
+  if (!res.ok) throw new Error(`Remote info failed (${res.status})`);
+  return res.json();
+}
+
+export async function sendRemoteCommand(
+  sessionId: string,
+  action: string,
+  payload: Record<string, unknown> = {},
+): Promise<{ ok: boolean; command_id: string; desktop_connected: boolean; queued: number }> {
+  const res = await fetch(`/api/v1/remote/${encodeURIComponent(sessionId)}/command`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, payload, sender: 'mobile' }),
+  });
+  if (!res.ok) throw new Error(`Remote command failed (${res.status})`);
+  return res.json();
+}
+
+export async function pollRemoteAsDesktop(
+  sessionId: string,
+): Promise<{ session_id: string; commands: RemoteCommandItem[]; mobile_connected: boolean; server_ts: number }> {
+  const res = await fetch(`/api/v1/remote/${encodeURIComponent(sessionId)}/poll?consumer=desktop`);
+  if (!res.ok) throw new Error(`Desktop poll failed (${res.status})`);
+  return res.json();
+}
+
+export async function pollRemoteAsMobile(
+  sessionId: string,
+): Promise<{
+  session_id: string;
+  desktop_connected: boolean;
+  mobile_connected: boolean;
+  pending_count: number;
+  state: RemoteDesktopState;
+  last_ack: Record<string, unknown> | null;
+  server_ts: number;
+}> {
+  const res = await fetch(`/api/v1/remote/${encodeURIComponent(sessionId)}/poll?consumer=mobile`);
+  if (!res.ok) throw new Error(`Mobile poll failed (${res.status})`);
+  return res.json();
+}
+
+export async function publishRemoteState(
+  sessionId: string,
+  state: Partial<RemoteDesktopState> & { last_ack?: Record<string, unknown> | null },
+): Promise<{ ok: boolean; mobile_connected: boolean }> {
+  const res = await fetch(`/api/v1/remote/${encodeURIComponent(sessionId)}/state`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(state),
+  });
+  if (!res.ok) throw new Error(`State publish failed (${res.status})`);
+  return res.json();
+}
+
 export interface ScenarioConfig {
   city_id: string;
   scenario_id?: string;
   name: string;
-  hazard_type: 'flood' | 'cyclone' | 'grid_failure' | 'compound' | 'earthquake' | 'custom_outage';
+  hazard_type: 'flood' | 'cyclone' | 'coastal_tsunami' | 'grid_failure' | 'compound' | 'earthquake' | 'custom_outage';
   flood_water_level_m: number;
   flood_depth_surge_m: number;
   flood_center_lon: number | null;
