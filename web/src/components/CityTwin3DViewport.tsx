@@ -1,6 +1,7 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { CSM } from 'three/examples/jsm/csm/CSM.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -9,13 +10,36 @@ import { CityTwin, SimulationResult } from '../lib/api';
 import {
   createAtmosphericCloudSkyMaterial,
   createFresnelShieldMaterial,
+  createPhotoscannedRockPbrTextures,
+  createPorosityWoodPbrTextures,
   createProceduralBuildingFacadeTexture,
   createRiverWaterMaterial,
+  createRoadHeightMapTexture,
   createSunHaloTexture,
   createWaterRippleNormalMap,
   loadRealAsphaltTextures,
   loadRealTerrainTextures,
 } from '../lib/cityTextures';
+import {
+  applyClearcoatFlakeMaterial,
+  buildFractalLightningBolt,
+  chainOnBeforeCompile,
+  createGerstnerOceanMaterial,
+  createGodRayShaftMaterial,
+  createGpuRainParticleSystem,
+  createGpuWindParticleSystem,
+  createHeatHazeMaterial,
+  createPhotoscannedRockGeometry,
+  createSimulatedClothMaterial,
+  createVehicleMotionTrailMaterial,
+  createVolumetricSmokeMaterial,
+  createVoronoiFracturedBuilding,
+  injectLeafTranslucencySSS,
+  injectParallaxOcclusionAndWetness,
+  sampleVesselBuoyancy,
+  solveTwoBoneIK,
+  type VoronoiFragmentAnim,
+} from '../lib/studioRealism';
 import { soundEngine } from '../lib/soundEngine';
 
 export type ColorFilterMode = 'classic' | 'vivid' | 'satellite' | 'contrast';
@@ -270,17 +294,45 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
   const quakeGroupRef = useRef<THREE.Group | null>(null);
   const collapseAnimsRef = useRef<
     Array<{
-      mesh: THREE.Mesh;
+      mesh: THREE.Object3D;
       basePos: THREE.Vector3;
       height: number;
       tiltX: number;
       tiltZ: number;
       delay: number;
+      fragments?: VoronoiFragmentAnim[];
       dusts: Array<{ mesh: THREE.Mesh; baseX: number; baseZ: number; dirX: number; dirZ: number; phase: number }>;
       nodeId?: string;
     }>
   >([]);
   const quakeSoundPlayedRef = useRef<boolean>(false);
+  const csmRef = useRef<CSM | null>(null);
+  const setupCsmRef = useRef<((mat: THREE.Material) => void) | null>(null);
+  const baseSunIntensityRef = useRef<number>(1.95);
+  const cubeCamRef = useRef<THREE.CubeCamera | null>(null);
+  const dynamicEnvTexRef = useRef<{ value: THREE.Texture | null }>({ value: null });
+  const stormUniformRef = useRef<{ value: number }>({ value: 0.0 });
+  const windSpeedUniformRef = useRef<{ value: number }>({ value: 0.25 });
+  const skySunDirRef = useRef<{ value: THREE.Vector3 }>({ value: new THREE.Vector3(-145, 86, -280).normalize() });
+  const oceanAmpScaleRef = useRef<{ value: number }>({ value: 0.85 });
+  const rippleCentersRef = useRef<{ value: THREE.Vector4[] }>({
+    value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -999, 0)),
+  });
+  const godRaysGroupRef = useRef<THREE.Group | null>(null);
+  const buoyantCraftRef = useRef<Array<{ group: THREE.Group; baseX: number; baseZ: number; baseY: number; yaw: number; phase: number; orbitR: number; speed: number }>>([]);
+  const ikCranesRef = useRef<
+    Array<{
+      shoulderPos: THREE.Vector3;
+      targetBase: THREE.Vector3;
+      upperArm: THREE.Mesh;
+      foreArm: THREE.Mesh;
+      grappler: THREE.Mesh;
+      len1: number;
+      len2: number;
+      phase: number;
+    }>
+  >([]);
+  const motionBlurTrailsRef = useRef<THREE.ShaderMaterial[]>([]);
   const cameraFlyTargetRef = useRef<{ pos: THREE.Vector3; look: THREE.Vector3 } | null>(null);
   const buildingPickListRef = useRef<ClickedBuildingInfo[]>([]);
   const buildingFocusRingRef = useRef<THREE.Mesh | null>(null);
@@ -458,6 +510,7 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
 
     const width = container.clientWidth || 920;
     const height = container.clientHeight || 540;
+    const isCompactViewport = width < 768;
 
     const scene = new THREE.Scene();
     sceneRef.current = scene;
@@ -465,9 +518,12 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
     scene.background = new THREE.Color(initBgHex);
     scene.fog = new THREE.FogExp2(initBgHex, 0.00046);
 
-    // Procedural Volumetric-Look Cumulus Sky Shader + Visible Solar Disc & Corona Halo (zero stretched cloud seams!)
+    // Procedural Raymarched Volumetric Cloud Sky + Visible Solar Disc, Corona Halo & Volumetric God Rays
     const { map: terrainGrassMap, normalMap: terrainGrassNorm } = loadRealTerrainTextures();
     const skyMat = createAtmosphericCloudSkyMaterial();
+    if (isCompactViewport && skyMat.uniforms.uRaySteps) {
+      skyMat.uniforms.uRaySteps.value = 6.0;
+    }
     skyShaderRef.current = skyMat;
     const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(2600, 48, 28), skyMat);
     skyDomeMeshRef.current = skyMesh;
@@ -508,6 +564,28 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
     sunGroup.position.set(-360, 185, -660);
     sunGroupRef.current = sunGroup;
     scene.add(sunGroup);
+
+    // Volumetric Crepuscular God Rays streaming diagonally from solar azimuth across towers & canopy ridges
+    const gGodRays = new THREE.Group();
+    const godRayMat = createGodRayShaftMaterial(stormUniformRef.current, waterWaveTimeRef.current);
+    const raySunDir = new THREE.Vector3(-360, 185, -660).normalize();
+    const shaftQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), raySunDir);
+    const shaftAnchors: [number, number, number][] = [
+      [-140, 0, -110],
+      [45, 0, -90],
+      [-55, 0, 55],
+      [130, 0, 35],
+      [-185, 0, 115],
+      [95, 0, 165],
+    ];
+    for (const [rx, ry, rz] of shaftAnchors) {
+      const cone = new THREE.Mesh(new THREE.CylinderGeometry(8, 38, 360, 12, 1, true), godRayMat);
+      cone.quaternion.copy(shaftQuat);
+      cone.position.set(rx - raySunDir.x * 110, ry + 145, rz - raySunDir.z * 110);
+      gGodRays.add(cone);
+    }
+    godRaysGroupRef.current = gGodRays;
+    scene.add(gGodRays);
 
     // Continuous Copernicus GLO-30 + ESA WorldCover Regional Surround (eliminates any square island cutout)
     const elevGrid = twin.scene_3d?.terrain_elevation_m || [[25]];
@@ -659,7 +737,6 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
     camera.position.set(proj.spanX * 0.04, 58, proj.spanZ * 0.22);
     cameraRef.current = camera;
 
-    const isCompactViewport = width < 768;
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
@@ -703,6 +780,17 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
     scene.environment = initRt.texture;
     scene.environmentIntensity = 0.78;
 
+    // Real-Time Dynamic Reflection CubeCamera capturing live sky, clouds, lightning & towers for glossy cars/glass
+    const cubeRT = new THREE.WebGLCubeRenderTarget(128, {
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
+    });
+    const cubeCamera = new THREE.CubeCamera(2.0, 2400, cubeRT);
+    cubeCamera.position.set(0, proj.toY(proj.minE) + 28, 0);
+    scene.add(cubeCamera);
+    cubeCamRef.current = cubeCamera;
+    dynamicEnvTexRef.current.value = cubeRT.texture;
+
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
@@ -712,25 +800,35 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
     controls.target.set(-proj.spanX * 0.02, Math.max(3, proj.elevWorldSpan * 0.28), -proj.spanZ * 0.12);
     controlsRef.current = controls;
 
-    // Luminous Sky + Golden Sun Lighting with Real Long Shadows
+    // Cascaded Shadow Maps (CSM): splits solar frustum into razor-sharp near street shadows + wide terrain cascades
     const hemi = new THREE.HemisphereLight(0xb2d8f8, 0x2f4034, 0.65);
     hemiLightRef.current = hemi;
     scene.add(hemi);
 
-    const sunLight = new THREE.DirectionalLight(0xffdba8, 2.05);
-    sunLight.position.set(-360, 195, -640);
-    sunLightRef.current = sunLight;
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(isCompactViewport ? 512 : 1024, isCompactViewport ? 512 : 1024);
-    sunLight.shadow.camera.near = 40;
-    sunLight.shadow.camera.far = 1650;
-    const dCam = 315;
-    sunLight.shadow.camera.left = -dCam;
-    sunLight.shadow.camera.right = dCam;
-    sunLight.shadow.camera.top = dCam;
-    sunLight.shadow.camera.bottom = -dCam;
-    sunLight.shadow.bias = -0.0005;
-    scene.add(sunLight);
+    const csm = new CSM({
+      maxFar: 620,
+      cascades: isCompactViewport ? 2 : 3,
+      mode: 'practical',
+      parent: scene,
+      shadowMapSize: isCompactViewport ? 512 : 1024,
+      lightDirection: new THREE.Vector3(360, -195, 640).normalize(),
+      lightIntensity: 1.95,
+      shadowBias: -0.0004,
+      lightNear: 20,
+      lightFar: 1400,
+      lightMargin: 120,
+      camera,
+    });
+    csm.fade = true;
+    for (const cl of csm.lights) {
+      cl.color.setHex(0xffdba8);
+    }
+    csmRef.current = csm;
+    setupCsmRef.current = (mat: THREE.Material) => {
+      csm.setupMaterial(mat);
+    };
+    csm.setupMaterial(outerPlainMat);
+    sunLightRef.current = csm.lights[0] || null;
 
     const rimLight = new THREE.DirectionalLight(0x9ec5ff, 0.72);
     rimLight.position.set(280, 150, 290);
@@ -801,7 +899,8 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
         metalness: 0.04,
         side: THREE.DoubleSide,
       });
-      tMat.onBeforeCompile = (shader) => {
+      csm.setupMaterial(tMat);
+      chainOnBeforeCompile(tMat, 'sarathi_terrain_biome_wet', (shader) => {
         shader.uniforms.uFloodY = terrainFloodYUniformRef.current;
         shader.uniforms.uFloodProgress = waterFloodProgressRef.current;
         shader.vertexShader = shader.vertexShader
@@ -825,13 +924,13 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
           .replace(
             '#include <color_fragment>',
             `#include <color_fragment>
-            float cliffMask = smoothstep(0.92, 0.72, vSlopeUp);
+            float cliffMask = 1.0 - smoothstep(0.72, 0.92, vSlopeUp);
             vec3 rockTint = vec3(0.42, 0.37, 0.32);
             diffuseColor.rgb = mix(diffuseColor.rgb, rockTint, cliffMask * 0.68);
             float macroVar = 0.92 + 0.08 * sin(vTerrainXZ.x * 0.08) * cos(vTerrainXZ.y * 0.09);
             diffuseColor.rgb *= macroVar;
             float spatialWet = smoothstep(0.02, 0.45, vSimDepth * uFloodProgress);
-            float fallbackWet = uFloodProgress > 0.02 && vSimDepth < 0.0 ? smoothstep(uFloodY + 0.75, uFloodY - 0.12, vTerrainWorldY) : 0.0;
+            float fallbackWet = uFloodProgress > 0.02 && vSimDepth < 0.0 ? (1.0 - smoothstep(uFloodY - 0.12, uFloodY + 0.75, vTerrainWorldY)) : 0.0;
             float wetZone = max(spatialWet, fallbackWet);
             diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.42, 0.47, 0.50), wetZone * 0.78);`,
           )
@@ -841,7 +940,7 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
             float wetGloss = smoothstep(0.02, 0.45, vSimDepth * uFloodProgress);
             roughnessFactor = mix(roughnessFactor, 0.10, wetGloss * 0.85);`,
           );
-      };
+      });
       const tMesh = new THREE.Mesh(tGeom, tMat);
       tMesh.receiveShadow = true;
       terrainMeshRef.current = tMesh;
@@ -1133,26 +1232,29 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
         }
       }
 
+      const roadHeightTex = createRoadHeightMapTexture();
       if (roadPos.length > 0) {
         const rGeom = new THREE.BufferGeometry();
         rGeom.setAttribute('position', new THREE.Float32BufferAttribute(roadPos, 3));
         rGeom.setAttribute('uv', new THREE.Float32BufferAttribute(roadUv, 2));
         rGeom.computeVertexNormals();
-        const rMesh = new THREE.Mesh(
-          rGeom,
-          new THREE.MeshStandardMaterial({
-            map: aspMap,
-            normalMap: aspNorm,
-            normalScale: new THREE.Vector2(0.75, 0.75),
-            roughnessMap: aspRough,
-            roughness: 0.64,
-            metalness: 0.14,
-            polygonOffset: true,
-            polygonOffsetFactor: -1,
-            polygonOffsetUnits: -1,
-            side: THREE.DoubleSide,
-          }),
-        );
+        const rMat = new THREE.MeshStandardMaterial({
+          map: aspMap,
+          normalMap: aspNorm,
+          normalScale: new THREE.Vector2(0.85, 0.85),
+          roughnessMap: aspRough,
+          roughness: 0.64,
+          metalness: 0.16,
+          envMap: cubeRT.texture,
+          envMapIntensity: 0.9,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
+          side: THREE.DoubleSide,
+        });
+        csm.setupMaterial(rMat);
+        injectParallaxOcclusionAndWetness(rMat, roadHeightTex, stormUniformRef.current, 0.042);
+        const rMesh = new THREE.Mesh(rGeom, rMat);
         rMesh.receiveShadow = true;
         gRoads.add(rMesh);
       }
@@ -1267,7 +1369,17 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
           gD.setAttribute('position', new THREE.Float32BufferAttribute(brDeckPos, 3));
           gD.setAttribute('uv', new THREE.Float32BufferAttribute(brDeckUv, 2));
           gD.computeVertexNormals();
-          const mD = new THREE.Mesh(gD, new THREE.MeshStandardMaterial({ map: aspMap, normalMap: aspNorm, roughness: 0.58, metalness: 0.16, side: THREE.DoubleSide }));
+          const bDeckMat = new THREE.MeshStandardMaterial({
+            map: aspMap,
+            normalMap: aspNorm,
+            roughnessMap: aspRough,
+            roughness: 0.56,
+            metalness: 0.18,
+            side: THREE.DoubleSide,
+          });
+          csm.setupMaterial(bDeckMat);
+          injectParallaxOcclusionAndWetness(bDeckMat, roadHeightTex, stormUniformRef.current, 0.036);
+          const mD = new THREE.Mesh(gD, bDeckMat);
           mD.castShadow = true;
           mD.receiveShadow = true;
           gRoads.add(mD);
@@ -1489,8 +1601,9 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
       shader.uniforms.uHalfSpan = { value: floodHalfSpan };
       shader.uniforms.uWaveDir = waveDirUniformRef.current;
       shader.uniforms.uWaveMode = waveModeUniformRef.current;
+      shader.uniforms.uRipples = rippleCentersRef.current;
       shader.vertexShader =
-        `uniform float uWaterTime;\nuniform float uFloodY;\nuniform float uFloodProgress;\nuniform vec2 uHalfSpan;\nuniform vec2 uWaveDir;\nuniform float uWaveMode;\nattribute float aGroundY;\nattribute float aPeakWaterY;\nattribute float aSimDepth;\nvarying float vGroundY;\nvarying float vSimDepth;\nvarying float vWaterWorldY;\nvarying vec2 vWaterXZ;\nvarying float vWaveMask;\n` +
+        `uniform float uWaterTime;\nuniform float uFloodY;\nuniform float uFloodProgress;\nuniform vec2 uHalfSpan;\nuniform vec2 uWaveDir;\nuniform float uWaveMode;\nattribute float aGroundY;\nattribute float aPeakWaterY;\nattribute float aSimDepth;\nvarying float vGroundY;\nvarying float vSimDepth;\nvarying float vWaterWorldY;\nvarying vec2 vWaterXZ;\nvarying float vWaveMask;\nvarying float vFloodJac;\n` +
         shader.vertexShader;
       shader.vertexShader = shader.vertexShader
         .replace(
@@ -1498,16 +1611,22 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
           `#include <begin_vertex>
           float normAlong = dot(transformed.xz / max(vec2(1.0), uHalfSpan), uWaveDir) * 0.5 + 0.5;
           float frontPos = mix(-0.18, 1.35, clamp(uFloodProgress, 0.0, 1.0));
-          float dirArrival = uWaveMode > 0.5 ? smoothstep(frontPos + 0.14, frontPos - 0.16, normAlong) : clamp(uFloodProgress * 1.15, 0.0, 1.0);
+          float dirArrival = uWaveMode > 0.5 ? (1.0 - smoothstep(frontPos - 0.16, frontPos + 0.14, normAlong)) : clamp(uFloodProgress * 1.15, 0.0, 1.0);
           float crestBoost = uWaveMode > 0.5 ? exp(-pow((normAlong - frontPos) * 8.5, 2.0)) * (uWaveMode > 1.5 ? 2.8 : 0.95) * step(0.03, uFloodProgress) : 0.0;
           float localProg = clamp(dirArrival, 0.0, 1.0);
           float targetSurfY = aSimDepth > 0.02
             ? mix(aGroundY - 0.85, aPeakWaterY, localProg) + crestBoost
             : (aSimDepth < -0.5 ? uFloodY + crestBoost : (aGroundY - 2.2));
           float waveScale = aSimDepth == 0.0 ? 0.0 : localProg;
-          float waveA = sin(transformed.x * 0.14 + uWaterTime * 1.45) * cos(transformed.z * 0.12 - uWaterTime * 1.1) * 0.18 * waveScale;
-          float waveB = sin((transformed.x + transformed.z) * 0.28 - uWaterTime * 2.25) * 0.10 * waveScale;
+          // Trochoidal Gerstner Surge Wave Displacement + Horizontal Pinch
+          float ph1 = (transformed.x * 0.18 - transformed.z * 0.09) - uWaterTime * 1.9;
+          float ph2 = (transformed.x * 0.11 + transformed.z * 0.24) - uWaterTime * 2.55;
+          transformed.x += (cos(ph1) * 0.22 + cos(ph2) * 0.14) * waveScale;
+          transformed.z += (cos(ph1) * -0.11 + cos(ph2) * 0.22) * waveScale;
+          float waveA = sin(ph1) * 0.24 * waveScale;
+          float waveB = sin(ph2) * 0.14 * waveScale;
           transformed.y = targetSurfY + waveA + waveB;
+          vFloodJac = 1.0 - 0.38 * (sin(ph1) + sin(ph2)) * waveScale;
           vGroundY = aGroundY;
           vSimDepth = aSimDepth * localProg;
           vWaveMask = localProg;
@@ -1519,7 +1638,7 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
           vWaterWorldY = (modelMatrix * vec4(transformed, 1.0)).y;`,
         );
       shader.fragmentShader =
-        `uniform float uWaterTime;\nuniform float uFloodProgress;\nuniform vec2 uHalfSpan;\nvarying float vGroundY;\nvarying float vSimDepth;\nvarying float vWaterWorldY;\nvarying vec2 vWaterXZ;\nvarying float vWaveMask;\n` +
+        `uniform float uWaterTime;\nuniform float uFloodProgress;\nuniform vec2 uHalfSpan;\nuniform vec4 uRipples[6];\nvarying float vGroundY;\nvarying float vSimDepth;\nvarying float vWaterWorldY;\nvarying vec2 vWaterXZ;\nvarying float vWaveMask;\nvarying float vFloodJac;\n` +
         shader.fragmentShader;
       shader.fragmentShader = shader.fragmentShader
         .replace(
@@ -1527,15 +1646,18 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
           `#include <color_fragment>
           float geomDepth = max(0.0, vWaterWorldY - vGroundY);
           float depth = vSimDepth >= 0.0 ? min(geomDepth, vSimDepth * 1.35) : geomDepth;
-          vec3 shallowCol = vec3(0.08, 0.56, 0.64);
-          vec3 deepCol = vec3(0.015, 0.22, 0.42);
-          diffuseColor.rgb = mix(shallowCol, deepCol, clamp(depth * 0.36, 0.0, 1.0));
+          // Beer-Lambert Depth Absorption inside inundated urban streets & flood basin
+          vec3 floodTrans = exp(-depth * vec3(0.52, 0.18, 0.11));
+          vec3 shallowCol = mix(vec3(0.04, 0.28, 0.42), vec3(0.24, 0.56, 0.54), clamp(floodTrans.g, 0.0, 0.88));
+          vec3 deepCol = vec3(0.015, 0.18, 0.36);
+          diffuseColor.rgb = mix(deepCol, shallowCol, clamp(floodTrans.g, 0.0, 1.0));
           float swirl = sin(depth * 22.0 - uWaterTime * 4.2 + sin(vWaterXZ.x * 0.35) * 2.0 + cos(vWaterXZ.y * 0.32) * 2.0);
-          float foamBand = smoothstep(0.55, 0.01, depth) * smoothstep(0.15, 0.92, 0.5 + 0.5 * swirl);
-          float frontFoam = smoothstep(0.85, 0.12, vWaveMask) * smoothstep(0.02, 0.12, vWaveMask);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.97, 1.0), clamp(foamBand * 0.85 + frontFoam * 0.78, 0.0, 1.0));
-          float edgeFadeX = smoothstep(uHalfSpan.x, uHalfSpan.x - 16.0, abs(vWaterXZ.x));
-          float edgeFadeZ = smoothstep(uHalfSpan.y, uHalfSpan.y - 16.0, abs(vWaterXZ.y));
+          float jacFoam = (1.0 - smoothstep(0.36, 0.76, vFloodJac)) * 0.65;
+          float foamBand = (1.0 - smoothstep(0.01, 0.55, depth)) * smoothstep(0.15, 0.92, 0.5 + 0.5 * swirl);
+          float frontFoam = (1.0 - smoothstep(0.12, 0.85, vWaveMask)) * smoothstep(0.02, 0.12, vWaveMask);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.98, 1.0), clamp(foamBand * 0.85 + frontFoam * 0.78 + jacFoam, 0.0, 1.0));
+          float edgeFadeX = 1.0 - smoothstep(uHalfSpan.x - 16.0, uHalfSpan.x, abs(vWaterXZ.x));
+          float edgeFadeZ = 1.0 - smoothstep(uHalfSpan.y - 16.0, uHalfSpan.y, abs(vWaterXZ.y));
           float dryMask = smoothstep(0.02, 0.10, depth) * smoothstep(0.01, 0.06, uFloodProgress) * smoothstep(0.02, 0.12, vWaveMask);
           diffuseColor.a = mix(0.42, 0.94, clamp(depth * 0.65, 0.0, 1.0)) * dryMask * edgeFadeX * edgeFadeZ;`,
         )
@@ -1544,6 +1666,17 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
           `#include <normal_fragment_maps>
           float ripX = cos(vWaterXZ.x * 2.1 + uWaterTime * 2.4) * 0.045 + cos(vWaterXZ.x * 4.7 - vWaterXZ.y * 3.1 - uWaterTime * 3.1) * 0.028;
           float ripZ = sin(vWaterXZ.y * 2.3 - uWaterTime * 2.1) * 0.045 + sin(vWaterXZ.y * 5.2 + vWaterXZ.x * 2.7 + uWaterTime * 2.9) * 0.028;
+          for (int i = 0; i < 6; i++) {
+            vec4 rp = uRipples[i];
+            if (rp.w > 0.01) {
+              vec2 dR = vWaterXZ - rp.xy;
+              float distR = length(dR) + 0.01;
+              float waveR = cos(distR * 1.15 - (uWaterTime - rp.z) * 7.0) * exp(-distR * 0.075) * rp.w;
+              vec2 dirR = dR / distR;
+              ripX += dirR.x * waveR * 0.24;
+              ripZ += dirR.y * waveR * 0.24;
+            }
+          }
           normal = normalize(normal + vec3(ripX, 0.0, ripZ));`,
         );
     };
@@ -1559,23 +1692,29 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
     floodMeshRef.current = floodMesh;
     gFlood.add(floodMesh);
 
-    // Coastal Beach Ocean Surface, Sea Foam Bands, Boardwalk, Umbrellas & Palm Trees
+    // Coastal Beach Ocean (GPU Gerstner Waves + Jacobian Foam + Beer-Lambert Depth Absorption + Buoyant Craft + GPU-Instanced Palms)
     oceanMeshRef.current = null;
     tsunamiWallRef.current = null;
     seaFoamRef.current = [];
+    buoyantCraftRef.current = [];
+    const skyHorizonUniformRef = { value: new THREE.Color(0x82c7fc) };
+    if (skyShaderRef.current?.uniforms?.uSkyHorizon) {
+      skyHorizonUniformRef.value = skyShaderRef.current.uniforms.uSkyHorizon.value;
+    }
+
     if (hasCoastalSea) {
       const seaLevelY = proj.toY(1.2);
-      const oceanGeo = new THREE.PlaneGeometry(proj.spanX * 1.45, proj.spanZ * 1.95, 72, 72);
+      const oceanGeo = new THREE.PlaneGeometry(proj.spanX * 1.45, proj.spanZ * 1.95, 96, 96);
       oceanGeo.rotateX(-Math.PI / 2);
-      const oceanMat = new THREE.MeshPhysicalMaterial({
-        color: 0x0694c9,
-        emissive: 0x06597f,
-        emissiveIntensity: 0.16,
-        roughness: 0.12,
-        metalness: 0.1,
-        transparent: true,
-        opacity: 0.86,
-        transmission: 0.28,
+      const oceanMat = createGerstnerOceanMaterial({
+        timeUniform: waterWaveTimeRef.current,
+        sunDirUniform: skySunDirRef.current,
+        skyColorUniform: skyHorizonUniformRef,
+        stormUniform: stormUniformRef.current,
+        ampScaleUniform: oceanAmpScaleRef.current,
+        rippleCentersUniform: rippleCentersRef.current,
+        shoreXStart: proj.spanX * 0.16,
+        shoreDepthSlope: 0.055,
       });
       const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
       oceanMesh.position.set(proj.spanX * 0.86, seaLevelY, 0);
@@ -1583,7 +1722,53 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
       scene.add(oceanMesh);
       oceanMeshRef.current = oceanMesh;
 
-      // Rolling white sea-foam surf lines along the golden sandy beach shoreline
+      // Buoyant Coastal Emergency Rescue Craft pitching & climbing Gerstner crests (zero ocean clipping!)
+      const hullMat = applyClearcoatFlakeMaterial(new THREE.MeshStandardMaterial({ color: 0xdc2626 }), dynamicEnvTexRef.current, waterWaveTimeRef.current, false);
+      const cabinMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.35 });
+      const craftWindMat = applyClearcoatFlakeMaterial(undefined, dynamicEnvTexRef.current, waterWaveTimeRef.current, true);
+      const oakWoodPbr = createPorosityWoodPbrTextures();
+      const deckOakMat = new THREE.MeshStandardMaterial({
+        map: oakWoodPbr.map,
+        normalMap: oakWoodPbr.normalMap,
+        roughnessMap: oakWoodPbr.roughnessMap,
+        roughness: 0.55,
+      });
+      csm.setupMaterial(hullMat);
+      csm.setupMaterial(cabinMat);
+      for (let bi = 0; bi < 3; bi++) {
+        const boat = new THREE.Group();
+        const hull = new THREE.Mesh(new THREE.BoxGeometry(9.0, 2.2, 3.6), hullMat);
+        hull.position.y = 0.2;
+        hull.castShadow = true;
+        const bow = new THREE.Mesh(new THREE.ConeGeometry(1.85, 3.2, 4), hullMat);
+        bow.rotation.z = -Math.PI / 2;
+        bow.rotation.y = Math.PI / 4;
+        bow.position.set(5.9, 0.25, 0);
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.35, 3.2), deckOakMat);
+        deck.position.y = 1.32;
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.1, 2.5), cabinMat);
+        cabin.position.set(-0.6, 2.4, 0);
+        cabin.castShadow = true;
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 2.54), craftWindMat);
+        visor.position.set(0.75, 2.55, 0);
+        boat.add(hull, bow, deck, cabin, visor);
+        const bx = proj.spanX * (0.28 + bi * 0.085);
+        const bz = (bi - 1) * proj.spanZ * 0.22;
+        boat.position.set(bx, seaLevelY + 0.5, bz);
+        scene.add(boat);
+        buoyantCraftRef.current.push({
+          group: boat,
+          baseX: bx,
+          baseZ: bz,
+          baseY: seaLevelY + 0.35,
+          yaw: 0.3 + bi * 0.6,
+          phase: bi * 2.1,
+          orbitR: 26 + bi * 12,
+          speed: 0.22 + bi * 0.06,
+        });
+      }
+
+      // Rolling white sea-foam surf lines along golden sandy shoreline
       for (let fi = 0; fi < 4; fi++) {
         const foamGeo = new THREE.PlaneGeometry(5.5 + fi * 1.2, proj.spanZ * 1.06, 1, 24);
         foamGeo.rotateX(-Math.PI / 2);
@@ -1601,66 +1786,102 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
         seaFoamRef.current.push(foam);
       }
 
-      // Wooden Beach Boardwalk Promenade
+      // Wet-Porosity Oak Boardwalk Promenade with Wood Grain PBR + POM
       const boardwalkGeo = new THREE.BoxGeometry(10.5, 0.9, proj.spanZ * 0.86);
-      const boardwalkMat = new THREE.MeshStandardMaterial({ color: 0x8b6239, roughness: 0.82, metalness: 0.04 });
+      const boardwalkMat = new THREE.MeshStandardMaterial({
+        map: oakWoodPbr.map,
+        normalMap: oakWoodPbr.normalMap,
+        roughnessMap: oakWoodPbr.roughnessMap,
+        roughness: 0.68,
+        metalness: 0.06,
+      });
+      csm.setupMaterial(boardwalkMat);
+      injectParallaxOcclusionAndWetness(boardwalkMat, createRoadHeightMapTexture(), stormUniformRef.current, 0.025);
       const boardwalk = new THREE.Mesh(boardwalkGeo, boardwalkMat);
       boardwalk.position.set(proj.spanX * 0.105, proj.toY(4.4) + 0.3, 0);
       boardwalk.receiveShadow = true;
       boardwalk.castShadow = true;
       scene.add(boardwalk);
 
-      // Colorful Beach Umbrellas along the dry golden sand
+      // GPU-Instanced Beach Umbrellas along the dry golden sand
       const umbColors = [0xf43f5e, 0xf59e0b, 0x06b6d4, 0x10b981, 0xa855f7, 0xfb923c];
       const poleGeo = new THREE.CylinderGeometry(0.18, 0.22, 4.4, 6);
+      poleGeo.translate(0, 2.2, 0);
       const poleMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
       const canopyGeo = new THREE.ConeGeometry(4.2, 2.0, 8);
-      for (let ui = 0; ui < 46; ui++) {
-        const uz = ((ui / 45) - 0.5) * proj.spanZ * 0.82;
-        const ux = proj.spanX * (0.135 + ((ui * 37) % 10) * 0.0055);
-        const ug = new THREE.Group();
-        const pole = new THREE.Mesh(poleGeo, poleMat);
-        pole.position.y = 2.2;
-        ug.add(pole);
-        const can = new THREE.Mesh(
-          canopyGeo,
-          new THREE.MeshStandardMaterial({ color: umbColors[ui % umbColors.length], roughness: 0.65 }),
-        );
-        can.position.y = 4.6;
-        can.castShadow = true;
-        ug.add(can);
-        ug.position.set(ux, proj.toY(3.1), uz);
-        ug.rotation.z = ((ui % 3) - 1) * 0.1;
-        scene.add(ug);
+      canopyGeo.translate(0, 4.6, 0);
+      const canopyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62 });
+      csm.setupMaterial(canopyMat);
+      const umbCount = 52;
+      const poleInst = new THREE.InstancedMesh(poleGeo, poleMat, umbCount);
+      const canInst = new THREE.InstancedMesh(canopyGeo, canopyMat, umbCount);
+      canInst.castShadow = true;
+      const uDummy = new THREE.Object3D();
+      const uColor = new THREE.Color();
+      for (let ui = 0; ui < umbCount; ui++) {
+        const uz = ((ui / (umbCount - 1)) - 0.5) * proj.spanZ * 0.84;
+        const ux = proj.spanX * (0.135 + ((ui * 37) % 10) * 0.0052);
+        uDummy.position.set(ux, proj.toY(3.1), uz);
+        uDummy.rotation.set(0, ui * 0.7, ((ui % 3) - 1) * 0.1);
+        uDummy.scale.setScalar(1);
+        uDummy.updateMatrix();
+        poleInst.setMatrixAt(ui, uDummy.matrix);
+        canInst.setMatrixAt(ui, uDummy.matrix);
+        uColor.setHex(umbColors[ui % umbColors.length]);
+        canInst.setColorAt(ui, uColor);
       }
+      poleInst.instanceMatrix.needsUpdate = true;
+      canInst.instanceMatrix.needsUpdate = true;
+      if (canInst.instanceColor) canInst.instanceColor.needsUpdate = true;
+      scene.add(poleInst, canInst);
 
-      // Lush Coastal Palm Trees lining the promenade and sand dunes
+      // GPU-Instanced Coastal Palm Jungle (110 trunks + 550 fronds with Backlit Leaf Translucency SSS!)
+      const palmCount = 110;
       const trunkGeo = new THREE.CylinderGeometry(0.32, 0.52, 10.5, 6);
+      trunkGeo.translate(0, 5.2, 0);
       const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6f4e37, roughness: 0.9 });
+      csm.setupMaterial(trunkMat);
       const frondGeo = new THREE.ConeGeometry(3.8, 1.4, 5);
-      const frondMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.72 });
-      for (let pi = 0; pi < 84; pi++) {
-        const side = pi % 2 === 0 ? 0.075 : 0.125;
-        const pz = ((Math.floor(pi / 2) / 41) - 0.5) * proj.spanZ * 0.88 + ((pi * 13) % 7) - 3;
-        const px = proj.spanX * (side + ((pi * 19) % 5) * 0.004);
-        const palm = new THREE.Group();
-        const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-        trunk.position.y = 5.2;
-        trunk.rotation.z = ((pi % 5) - 2) * 0.05;
-        trunk.castShadow = true;
-        palm.add(trunk);
+      const frondMat = new THREE.MeshStandardMaterial({ color: 0x16803d, roughness: 0.68 });
+      csm.setupMaterial(frondMat);
+      injectLeafTranslucencySSS(frondMat, skySunDirRef.current, waterWaveTimeRef.current, windSpeedUniformRef.current);
+
+      const palmTrunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, palmCount);
+      palmTrunkInst.castShadow = true;
+      const palmFrondInst = new THREE.InstancedMesh(frondGeo, frondMat, palmCount * 5);
+      palmFrondInst.castShadow = true;
+      const pDummy = new THREE.Object3D();
+      const fDummy = new THREE.Object3D();
+      const palmTint = new THREE.Color();
+      let fIdx = 0;
+      for (let pi = 0; pi < palmCount; pi++) {
+        const side = pi % 3 === 0 ? 0.114 : pi % 2 === 0 ? 0.128 : 0.146;
+        const pz = ((Math.floor(pi / 2) / (palmCount * 0.5)) - 0.5) * proj.spanZ * 0.90 + ((pi * 13) % 7) - 3;
+        const px = proj.spanX * (side + ((pi * 19) % 5) * 0.0042);
+        const py = proj.toY(3.6);
+        const leanZ = ((pi % 5) - 2) * 0.04;
+        pDummy.position.set(px, py, pz);
+        pDummy.rotation.set(0, pi * 0.9, leanZ);
+        pDummy.scale.setScalar(0.85 + (pi % 4) * 0.12);
+        pDummy.updateMatrix();
+        palmTrunkInst.setMatrixAt(pi, pDummy.matrix);
+        const crownY = py + 10.1 * pDummy.scale.y;
         for (let fi = 0; fi < 5; fi++) {
-          const fr = new THREE.Mesh(frondGeo, frondMat);
-          fr.position.set(Math.cos((fi * Math.PI * 2) / 5) * 2.0, 10.1, Math.sin((fi * Math.PI * 2) / 5) * 2.0);
-          fr.rotation.z = Math.cos((fi * Math.PI * 2) / 5) * 0.55;
-          fr.rotation.x = -Math.sin((fi * Math.PI * 2) / 5) * 0.55;
-          fr.scale.set(0.65, 0.55, 1.45);
-          fr.castShadow = true;
-          palm.add(fr);
+          const ang = (fi * Math.PI * 2) / 5 + pi * 0.3;
+          fDummy.position.set(px + Math.cos(ang) * 2.0, crownY, pz + Math.sin(ang) * 2.0);
+          fDummy.rotation.set(-Math.sin(ang) * 0.55, 0, Math.cos(ang) * 0.55);
+          fDummy.scale.set(0.65, 0.55, 1.45);
+          fDummy.updateMatrix();
+          palmFrondInst.setMatrixAt(fIdx, fDummy.matrix);
+          palmTint.setHSL(0.32 + (fi % 3) * 0.018, 0.62, 0.32 + (pi % 3) * 0.05);
+          palmFrondInst.setColorAt(fIdx, palmTint);
+          fIdx++;
         }
-        palm.position.set(px, proj.toY(4.2), pz);
-        scene.add(palm);
       }
+      palmTrunkInst.instanceMatrix.needsUpdate = true;
+      palmFrondInst.instanceMatrix.needsUpdate = true;
+      if (palmFrondInst.instanceColor) palmFrondInst.instanceColor.needsUpdate = true;
+      scene.add(palmTrunkInst, palmFrondInst);
     }
 
     // Dynamic 3D Directional Surge / Tsunami Wave Wall (active on ALL cities for East River, West Runoff, North Surge, & Coastal Tsunami!)
@@ -1681,58 +1902,13 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
     scene.add(tWall);
     tsunamiWallRef.current = tWall;
 
-    // Visible Dense Falling Rain Streak Curtain (3,200 crisp diagonal LineSegments + splash ripples)
-    const rainCount = 3200;
-    const rainPos = new Float32Array(rainCount * 6);
-    for (let i = 0; i < rainCount; i++) {
-      const rx = (Math.random() - 0.5) * proj.spanX * 1.25;
-      const ry = Math.random() * 195 + 10;
-      const rz = (Math.random() - 0.5) * proj.spanZ * 1.25;
-      const b = i * 6;
-      rainPos[b] = rx;
-      rainPos[b + 1] = ry;
-      rainPos[b + 2] = rz;
-      rainPos[b + 3] = rx - 2.4;
-      rainPos[b + 4] = ry - 9.2;
-      rainPos[b + 5] = rz - 0.8;
-    }
-    const rainGeo = new THREE.BufferGeometry();
-    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
-    const rainMat = new THREE.LineBasicMaterial({
-      color: 0xcbe8ff,
-      transparent: true,
-      opacity: 0.86,
-      depthWrite: false,
-    });
-    const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+    // GPU Particle Rain Curtain (4,600 streaks) + Cyclone Swirling Wind (900 streaks) animated 100% on GPU
+    const rainLines = createGpuRainParticleSystem(4600, proj.spanX, proj.spanZ, waterWaveTimeRef.current, windSpeedUniformRef.current);
     rainLines.visible = false;
     scene.add(rainLines);
     rainPointsRef.current = rainLines;
 
-    // Visible Cyclone Swirling Wind Ribbons (720 long aerodynamic LineSegments wind streaks)
-    const windCount = 720;
-    const windPos = new Float32Array(windCount * 6);
-    for (let wi = 0; wi < windCount; wi++) {
-      const wx = (Math.random() - 0.5) * proj.spanX * 1.15;
-      const wy = Math.random() * 115 + 6;
-      const wz = (Math.random() - 0.5) * proj.spanZ * 1.15;
-      const b = wi * 6;
-      windPos[b] = wx;
-      windPos[b + 1] = wy;
-      windPos[b + 2] = wz;
-      windPos[b + 3] = wx + 22.0;
-      windPos[b + 4] = wy + 1.4;
-      windPos[b + 5] = wz + 3.2;
-    }
-    const windGeo = new THREE.BufferGeometry();
-    windGeo.setAttribute('position', new THREE.BufferAttribute(windPos, 3));
-    const windMat = new THREE.LineBasicMaterial({
-      color: 0xf1f5f9,
-      transparent: true,
-      opacity: 0.82,
-      depthWrite: false,
-    });
-    const windLines = new THREE.LineSegments(windGeo, windMat);
+    const windLines = createGpuWindParticleSystem(900, proj.spanX, proj.spanZ, waterWaveTimeRef.current, windSpeedUniformRef.current);
     windLines.visible = false;
     scene.add(windLines);
     windPointsRef.current = windLines;
@@ -1762,55 +1938,18 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
     scene.add(splashGroup);
     splashGroupRef.current = splashGroup;
 
-    // Procedural 3D Branching Lightning Bolts (bright white-cyan core + electric glow)
+    // Branched Fractal Lightning Bolts (recursive midpoint-displacement trunks + forked branches)
     const lightningGroup = new THREE.Group();
     lightningGroup.visible = false;
     const bolts: THREE.Group[] = [];
-    const buildBolt = (seedX: number, seedZ: number) => {
-      const bg = new THREE.Group();
-      const segs = 14;
-      let cx = seedX;
-      let cy = 225;
-      let cz = seedZ;
-      const corePts: THREE.Vector3[] = [new THREE.Vector3(cx, cy, cz)];
-      const branchGeos: THREE.BufferGeometry[] = [];
-      for (let s = 1; s <= segs; s++) {
-        const ny = 225 - (s / segs) * 212;
-        cx += (Math.random() - 0.5) * 24;
-        cz += (Math.random() - 0.5) * 20;
-        corePts.push(new THREE.Vector3(cx, ny, cz));
-        if (s % 3 === 1 && s < segs - 1) {
-          const bPts = [
-            new THREE.Vector3(cx, ny, cz),
-            new THREE.Vector3(cx + (Math.random() - 0.5) * 32, ny - 22, cz + (Math.random() - 0.5) * 28),
-            new THREE.Vector3(cx + (Math.random() - 0.5) * 52, ny - 46, cz + (Math.random() - 0.5) * 44),
-          ];
-          branchGeos.push(new THREE.BufferGeometry().setFromPoints(bPts));
-        }
-      }
-      const coreCurve = new THREE.CatmullRomCurve3(corePts);
-      const coreTube = new THREE.Mesh(
-        new THREE.TubeGeometry(coreCurve, 32, 0.95, 5, false),
-        new THREE.MeshBasicMaterial({ color: 0xf8fbff, transparent: true, opacity: 0.98 }),
-      );
-      const haloTube = new THREE.Mesh(
-        new THREE.TubeGeometry(coreCurve, 24, 2.9, 6, false),
-        new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.45 }),
-      );
-      bg.add(haloTube);
-      bg.add(coreTube);
-      const bMat = new THREE.LineBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.9 });
-      branchGeos.forEach((g) => bg.add(new THREE.Line(g, bMat)));
-      bg.visible = false;
-      return bg;
-    };
     const boltAnchors: [number, number][] = [
       [-proj.spanX * 0.22, -proj.spanZ * 0.14],
       [proj.spanX * 0.18, proj.spanZ * 0.10],
       [-proj.spanX * 0.04, proj.spanZ * 0.22],
+      [proj.spanX * 0.08, -proj.spanZ * 0.25],
     ];
     boltAnchors.forEach(([bx, bz]) => {
-      const b = buildBolt(bx, bz);
+      const b = buildFractalLightningBolt(bx, bz);
       bolts.push(b);
       lightningGroup.add(b);
     });
@@ -1822,12 +1961,14 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
     scene.add(lLight);
     lightningLightRef.current = lLight;
 
-    // 3 Sculpted Relief Helicopters (spinning main/tail rotors + pulsing yellow rescue beacon)
+    // 3 Sculpted Relief Helicopters (Clearcoat cockpit glass + Per-Object Rotor Motion Blur Discs)
     helicoptersRef.current = [];
-    const heliBodyMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.35 });
-    const heliStripeMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35, metalness: 0.2 });
-    const heliGlassMat = new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.85 });
+    motionBlurTrailsRef.current = [];
+    const heliBodyMat = applyClearcoatFlakeMaterial(new THREE.MeshStandardMaterial({ color: 0xf8fafc }), dynamicEnvTexRef.current, waterWaveTimeRef.current, false);
+    const heliStripeMat = applyClearcoatFlakeMaterial(new THREE.MeshStandardMaterial({ color: 0xef4444 }), dynamicEnvTexRef.current, waterWaveTimeRef.current, false);
+    const heliGlassMat = applyClearcoatFlakeMaterial(new THREE.MeshStandardMaterial({ color: 0x0ea5e9 }), dynamicEnvTexRef.current, waterWaveTimeRef.current, true);
     const heliMetalMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.7 });
+    const rotorBlurMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
     for (let hi = 0; hi < 3; hi++) {
       const hg = new THREE.Group();
       const fuselage = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.5, 2.6), heliBodyMat);
@@ -1854,7 +1995,9 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
       mainRotor.position.set(0.2, 1.75, 0);
       const mBladeA = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.14, 0.42), heliMetalMat);
       const mBladeB = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 11.5), heliMetalMat);
-      mainRotor.add(mBladeA, mBladeB);
+      const blurDisc = new THREE.Mesh(new THREE.RingGeometry(1.6, 5.75, 24), rotorBlurMat);
+      blurDisc.rotation.x = -Math.PI / 2;
+      mainRotor.add(mBladeA, mBladeB, blurDisc);
       hg.add(mainRotor);
 
       const tailRotor = new THREE.Group();
@@ -1943,11 +2086,14 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
             emissiveMap: facEm,
             emissive: new THREE.Color(variant === 'comm' ? 0xffe4b8 : 0xffd288),
             emissiveIntensity: variant === 'comm' ? 0.55 : 0.42,
-            roughness: variant === 'comm' ? 0.34 : 0.72,
-            metalness: variant === 'comm' ? 0.45 : 0.08,
+            roughness: variant === 'comm' ? 0.28 : 0.68,
+            metalness: variant === 'comm' ? 0.52 : 0.10,
+            envMap: dynamicEnvTexRef.current.value,
+            envMapIntensity: variant === 'comm' ? 1.25 : 0.65,
           });
+          setupCsmRef.current?.(mat);
           const roofColor = new THREE.Color(roofHex);
-          mat.onBeforeCompile = (shader) => {
+          chainOnBeforeCompile(mat, `sarathi_facade_${variant}`, (shader) => {
             shader.uniforms.uRoofCol = { value: roofColor };
             shader.vertexShader = shader.vertexShader
               .replace('#include <common>', '#include <common>\nvarying float vRoofWeight;')
@@ -1956,7 +2102,7 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
               .replace('#include <common>', '#include <common>\nuniform vec3 uRoofCol;\nvarying float vRoofWeight;')
               .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uRoofCol, vRoofWeight);')
               .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= (1.0 - vRoofWeight);');
-          };
+          });
           return mat;
         };
 
@@ -2424,7 +2570,13 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
 
           // Extra signature landmarks unique to Krypton Urban Grid, Industrial Colony & Basin maps
           if (mapArchetype === 'river_valley') {
-            const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x1e4e79, roughness: 0.14, metalness: 0.72, clearcoat: 0.9 });
+            const glassMat = applyClearcoatFlakeMaterial(
+              new THREE.MeshStandardMaterial({ color: 0x1e4e79, roughness: 0.10, metalness: 0.82 }),
+              dynamicEnvTexRef.current,
+              waterWaveTimeRef.current,
+              false,
+            );
+            setupCsmRef.current?.(glassMat);
             const padMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
             for (let ui = 0; ui < 6; ui++) {
               const ux = ((ui % 3) - 1) * proj.spanX * 0.14 + 4;
@@ -2462,17 +2614,26 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
             const stackMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.55, metalness: 0.35 });
             const bandMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
             const siloMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.55 });
+            const stackSmokeMat = createVolumetricSmokeMaterial(waterWaveTimeRef.current);
+            const stackHazeMat = createHeatHazeMaterial(waterWaveTimeRef.current);
             for (let si = 0; si < 8; si++) {
               const sx = ((si % 4) - 1.5) * proj.spanX * 0.16;
               const sz = (si < 4 ? -1 : 1) * proj.spanZ * 0.18;
               const sy = proj.toY(proj.minE + 3.0);
-              const stack = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 3.6, 36 + (si % 3) * 8, 12), stackMat);
-              stack.position.set(sx, sy + 18, sz);
+              const sh = 36 + (si % 3) * 8;
+              const stack = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 3.6, sh, 12), stackMat);
+              stack.position.set(sx, sy + sh * 0.5, sz);
               stack.castShadow = true;
               gBuildings.add(stack);
               const band = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.55, 3.6, 12), bandMat);
               band.position.set(sx, sy + 30, sz);
               gBuildings.add(band);
+              const sPlume = new THREE.Mesh(new THREE.PlaneGeometry(14, 24), stackSmokeMat);
+              sPlume.position.set(sx, sy + sh + 11, sz);
+              gBuildings.add(sPlume);
+              const hPlane = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 9), stackHazeMat);
+              hPlane.position.set(sx, sy + sh + 4, sz);
+              gBuildings.add(hPlane);
               const silo = new THREE.Mesh(new THREE.CylinderGeometry(6.2, 6.2, 11.5, 16), siloMat);
               silo.position.set(sx + 10.5, sy + 5.7, sz);
               silo.castShadow = true;
@@ -2490,10 +2651,13 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
               gBuildings.add(barn);
             }
           } else if (mapArchetype === 'mountain_ridge') {
-            // Extra alpine pine trees across mountain slopes
+            // Extra alpine pine trees across mountain slopes with Leaf Translucency SSS
             const pineGeo = new THREE.ConeGeometry(3.2, 11.0, 6);
-            const pineMat = new THREE.MeshStandardMaterial({ color: 0x1e5631, roughness: 0.85 });
+            const pineMat = new THREE.MeshStandardMaterial({ color: 0x1e5631, roughness: 0.78 });
+            setupCsmRef.current?.(pineMat);
+            injectLeafTranslucencySSS(pineMat, skySunDirRef.current, waterWaveTimeRef.current, windSpeedUniformRef.current);
             const pineInst = new THREE.InstancedMesh(pineGeo, pineMat, 360);
+            pineInst.castShadow = true;
             const pDummy = new THREE.Object3D();
             for (let pi = 0; pi < 360; pi++) {
               const px = (rng(pi * 17.3) - 0.5) * proj.spanX * 0.94;
@@ -2510,6 +2674,46 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
             pineInst.instanceMatrix.needsUpdate = true;
             gBuildings.add(pineInst);
           }
+
+          // GPU-Instanced Photoscanned-Style Boulders scattered organically along rivers, coast & foothills
+          const rockPbr = createPhotoscannedRockPbrTextures();
+          const rockGeo = createPhotoscannedRockGeometry(31);
+          const rockMat = new THREE.MeshStandardMaterial({
+            map: rockPbr.map,
+            normalMap: rockPbr.normalMap,
+            roughnessMap: rockPbr.roughnessMap,
+            roughness: 0.82,
+            metalness: 0.06,
+          });
+          setupCsmRef.current?.(rockMat);
+          const rockCount = 160;
+          const rockInst = new THREE.InstancedMesh(rockGeo, rockMat, rockCount);
+          rockInst.castShadow = true;
+          rockInst.receiveShadow = true;
+          const rkDummy = new THREE.Object3D();
+          const rkCol = new THREE.Color();
+          let rkPlaced = 0;
+          for (let ri = 0; ri < 400 && rkPlaced < rockCount; ri++) {
+            const rx = (rng(ri * 31.7) - 0.5) * proj.spanX * 0.92;
+            const rz = (rng(ri * 43.1) - 0.5) * proj.spanZ * 0.92;
+            if (isNearBlockedSeg(rx, rz, 1.5)) continue;
+            const rLon = proj.minLon + (rx / Math.max(1, proj.spanX) + 0.5) * proj.dLon;
+            const rLat = proj.minLat + (0.5 - rz / Math.max(1, proj.spanZ)) * proj.dLat;
+            const re = sampleElevGrid(elevGrid, twin.bbox, rLon, rLat, proj.minE);
+            const s = 1.2 + rng(ri * 11.3) * 2.4;
+            rkDummy.position.set(rx, proj.toY(re) + s * 0.25, rz);
+            rkDummy.rotation.set(rng(ri) * 0.5, rng(ri * 2) * Math.PI * 2, rng(ri * 3) * 0.4);
+            rkDummy.scale.set(s * 1.15, s * 0.72, s);
+            rkDummy.updateMatrix();
+            rockInst.setMatrixAt(rkPlaced, rkDummy.matrix);
+            rkCol.setScalar(0.82 + rng(ri * 7.1) * 0.28);
+            rockInst.setColorAt(rkPlaced, rkCol);
+            rkPlaced++;
+          }
+          rockInst.count = rkPlaced;
+          rockInst.instanceMatrix.needsUpdate = true;
+          if (rockInst.instanceColor) rockInst.instanceColor.needsUpdate = true;
+          gTerrain.add(rockInst);
         }
 
         const variantMeta: Array<{ key: 'res' | 'comm' | 'civic' | 'plinth'; roofHex: number }> =
@@ -2585,7 +2789,13 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
           const combined = new THREE.Matrix4();
           tpl.traverse((child: any) => {
             if (!child.isMesh || !child.geometry) return;
-            const inst = new THREE.InstancedMesh(child.geometry, child.material, treeSpots.length);
+            const matClone = (child.material as THREE.MeshStandardMaterial).clone();
+            setupCsmRef.current?.(matClone);
+            const isLeaf = String(matClone.name || child.name || '').toLowerCase().includes('leaf') || (matClone.color?.g || 0) > (matClone.color?.r || 0) * 1.1;
+            if (isLeaf) {
+              injectLeafTranslucencySSS(matClone, skySunDirRef.current, waterWaveTimeRef.current, windSpeedUniformRef.current);
+            }
+            const inst = new THREE.InstancedMesh(child.geometry, matClone, treeSpots.length);
             inst.castShadow = true;
             inst.receiveShadow = true;
             treeSpots.forEach((tr, i) => {
@@ -2697,9 +2907,33 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
           }
         }
 
-        // Endless Closed-Loop Vehicles (`traffic_loops`) crossing avenues + bridges continuously (ZERO spawning/reversing!)
+        // Endless Closed-Loop Vehicles (`traffic_loops`) with Clearcoat Flake Paint + Dynamic Reflections + Motion Blur Trails!
         const vehKeys = ['vehicle_sedan', 'vehicle_suv', 'vehicle_ambulance', 'vehicle_firetruck', 'vehicle_bus'];
         const rawLoops = twin.scene_3d?.traffic_loops || [];
+        const upgradeVehicleGroup = (grp: THREE.Group, vKey: string) => {
+          grp.traverse((ch: any) => {
+            if (!ch.isMesh) return;
+            ch.castShadow = true;
+            ch.receiveShadow = true;
+            const m = ch.material as THREE.MeshStandardMaterial | undefined;
+            const mName = String(m?.name || ch.name || '').toLowerCase();
+            if (mName.includes('glass') || mName.includes('window') || mName.includes('windshield')) {
+              ch.material = applyClearcoatFlakeMaterial(m, dynamicEnvTexRef.current, waterWaveTimeRef.current, true);
+            } else if (!mName.includes('tire') && !mName.includes('wheel') && !mName.includes('rubber')) {
+              const paintMat = applyClearcoatFlakeMaterial(m, dynamicEnvTexRef.current, waterWaveTimeRef.current, false);
+              setupCsmRef.current?.(paintMat);
+              ch.material = paintMat;
+            }
+          });
+          // Per-object velocity motion blur streak ribbon extending cleanly aft of fast emergency/city vehicles
+          const trailCol = vKey === 'vehicle_ambulance' ? 0x38bdf8 : vKey === 'vehicle_firetruck' ? 0xfb7185 : 0xe2e8f0;
+          const trailMat = createVehicleMotionTrailMaterial(trailCol);
+          motionBlurTrailsRef.current.push(trailMat);
+          const trailMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 1.35), trailMat);
+          trailMesh.rotation.x = -Math.PI / 2;
+          trailMesh.position.set(-2.9, 0.35, 0);
+          grp.add(trailMesh);
+        };
         let loopVehIdx = 0;
         if (rawLoops.length > 0) {
           rawLoops.slice(0, 18).forEach((lpRaw: any) => {
@@ -2720,6 +2954,7 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
                 const vtpl = map[vkey];
                 if (!vtpl) continue;
                 const vGrp = vtpl.clone();
+                upgradeVehicleGroup(vGrp, vkey);
                 const sc = vkey === 'vehicle_bus' || vkey === 'vehicle_firetruck' ? 2.15 : 1.85;
                 vGrp.scale.setScalar(sc);
                 vGrp.position.copy(pts3[0]);
@@ -2741,6 +2976,7 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
             const vtpl = map[vkey];
             if (!vtpl || chain.points.length < 2) return;
             const vGrp = vtpl.clone();
+            upgradeVehicleGroup(vGrp, vkey);
             const sc = vkey === 'vehicle_bus' || vkey === 'vehicle_firetruck' ? 1.85 : 1.55;
             vGrp.scale.setScalar(sc);
             vGrp.position.copy(chain.points[0]);
@@ -2965,8 +3201,12 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
 
     let rafId = 0;
     let prevTime = 0;
+    let cubeTick = 0;
     const clock = new THREE.Clock();
     const tmpDir = new THREE.Vector3();
+    const tmpPole = new THREE.Vector3(0, 1, 0);
+    const tmpArmCenter = new THREE.Vector3();
+    const tmpArmTarget = new THREE.Vector3();
     const animate = () => {
       rafId = requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
@@ -2994,84 +3234,90 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
         terrainFloodYUniformRef.current.value = currentFloodYRef.current;
         layersRef.current.flood.visible = currentFloodFactorRef.current > 0.015;
       }
-      // Coastal rolling sea waves, white sea-foam surf crests & sweeping tsunami wave wall
-      if (oceanMeshRef.current) {
-        const oPos = oceanMeshRef.current.geometry.attributes.position as THREE.BufferAttribute;
-        for (let oi = 0; oi < oPos.count; oi++) {
-          const ox = oPos.getX(oi);
-          const oz = oPos.getZ(oi);
-          oPos.setY(oi, Math.sin(ox * 0.055 + t * 2.3) * 1.15 + Math.cos(oz * 0.045 - t * 1.6) * 0.72);
+
+      const effOriginNow = floodOriginRef.current;
+      const hazardProgress = Math.max(currentFloodFactorRef.current, showRainRef.current ? 0.65 : 0);
+      const rainOn =
+        showRainRef.current ||
+        ((effOriginNow === 'rain_thunder' || effOriginNow === 'cyclone') && currentFloodFactorRef.current > 0.04);
+      const isCycloneActive = effOriginNow === 'cyclone' && hazardProgress > 0.03;
+
+      // GPU Gerstner Ocean amplitude scaling & Buoyant Emergency Rescue Craft kinematics (0 CPU wave loops)
+      oceanAmpScaleRef.current.value =
+        (effOriginNow === 'coastal_tsunami' || effOriginNow === 'cyclone') && hazardProgress > 0.05
+          ? 1.55
+          : hasCoastalSea
+            ? 0.92
+            : 0.85;
+      const boatList = buoyantCraftRef.current;
+      for (let bi = 0; bi < boatList.length; bi++) {
+        const b = boatList[bi];
+        const ang = t * b.speed + b.phase;
+        const bx = b.baseX + Math.cos(ang) * b.orbitR * 0.42;
+        const bz = b.baseZ + Math.sin(ang * 0.72) * b.orbitR;
+        const nAng = ang + 0.06;
+        const nx = b.baseX + Math.cos(nAng) * b.orbitR * 0.42;
+        const nz = b.baseZ + Math.sin(nAng * 0.72) * b.orbitR;
+        const yaw = Math.atan2(-(nz - bz), nx - bx);
+        const buoy = sampleVesselBuoyancy(bx, bz, yaw, t, oceanAmpScaleRef.current.value);
+        b.group.position.set(bx, b.baseY + buoy.heaveY, bz);
+        b.group.rotation.set(buoy.roll, yaw, buoy.pitch, 'YXZ');
+        if (bi < 3) {
+          rippleCentersRef.current.value[bi].set(bx, bz, t - bi * 0.16, 0.72);
         }
-        oPos.needsUpdate = true;
       }
+      // Rain & Surge concentric splash ripples on water surfaces
+      if (rainOn || hazardProgress > 0.1) {
+        const rPulse = t % 1.4;
+        const rSlot = 3 + (Math.floor(t / 1.4) % 3);
+        const rx = Math.sin(Math.floor(t / 1.4) * 19.3) * proj.spanX * 0.28;
+        const rz = Math.cos(Math.floor(t / 1.4) * 27.1) * proj.spanZ * 0.28;
+        rippleCentersRef.current.value[rSlot].set(rx, rz, t - rPulse, rainOn ? 0.85 : 0.45);
+      }
+
       if (seaFoamRef.current.length > 0) {
         for (const fm of seaFoamRef.current) {
           const ph = Number(fm.userData.phase || 0);
           const bx = Number(fm.userData.baseX || fm.position.x);
           const waveRoll = Math.sin(t * 1.9 + ph);
-          fm.position.x = bx - waveRoll * 7.5;
+          fm.position.x = bx - waveRoll * 6.5;
           (fm.material as THREE.MeshBasicMaterial).opacity = 0.25 + 0.45 * Math.max(0, waveRoll);
         }
       }
       if (tsunamiWallRef.current) {
-        const effO = floodOriginRef.current;
         const p = currentFloodFactorRef.current;
         const hasDirWave =
-          (effO === 'coastal_tsunami' || effO === 'east_river' || effO === 'west_river' || effO === 'north_surge') &&
+          (effOriginNow === 'coastal_tsunami' || effOriginNow === 'east_river' || effOriginNow === 'west_river' || effOriginNow === 'north_surge') &&
           p > 0.025 &&
           p < 0.96;
         tsunamiWallRef.current.visible = hasDirWave;
         if (hasDirWave) {
-          const isTsunami = effO === 'coastal_tsunami';
+          const isTsunami = effOriginNow === 'coastal_tsunami';
           const baseLift = isTsunami ? 6.5 : 4.4;
           const waveY = proj.toY(proj.minE + (isTsunami ? 2.4 : 1.6)) + Math.sin(t * 2.6) * 0.9 + (1.0 - p * 0.45) * baseLift;
           const wScale = isTsunami ? 1.35 : 0.92;
           tsunamiWallRef.current.scale.set(wScale, wScale, 1.0);
-          if (effO === 'west_river') {
-            // Sweeping West -> East across city
+          if (effOriginNow === 'west_river') {
             tsunamiWallRef.current.rotation.y = Math.PI;
             tsunamiWallRef.current.position.set(THREE.MathUtils.lerp(-proj.spanX * 0.48, proj.spanX * 0.44, p), waveY, 0);
-          } else if (effO === 'north_surge') {
-            // Sweeping North -> South across city
+          } else if (effOriginNow === 'north_surge') {
             tsunamiWallRef.current.rotation.y = Math.PI / 2;
             tsunamiWallRef.current.position.set(0, waveY, THREE.MathUtils.lerp(-proj.spanZ * 0.48, proj.spanZ * 0.44, p));
           } else {
-            // East River / Coastal Tsunami sweeping East -> West across city
             tsunamiWallRef.current.rotation.y = 0;
             tsunamiWallRef.current.position.set(THREE.MathUtils.lerp(proj.spanX * 0.48, -proj.spanX * 0.42, p), waveY, 0);
           }
         }
       }
-      // Classic falling rain droplets, splash ripples & crisp storm clouds + 3D branching lightning bolts
-      const effOriginNow = floodOriginRef.current;
-      const hazardProgress = Math.max(currentFloodFactorRef.current, showRainRef.current ? 0.65 : 0);
+
+      // GPU Rain & Wind vortex uniforms + Fractal Lightning + CSM Sun Flash
+      windSpeedUniformRef.current.value = isCycloneActive ? 0.96 : rainOn ? 0.56 : 0.22;
       if (rainPointsRef.current) {
-        const rainOn =
-          showRainRef.current ||
-          ((effOriginNow === 'rain_thunder' || effOriginNow === 'cyclone') && currentFloodFactorRef.current > 0.04);
         rainPointsRef.current.visible = rainOn;
         if (splashGroupRef.current) splashGroupRef.current.visible = rainOn;
         if (lightningGroupRef.current) lightningGroupRef.current.visible = rainOn;
         if (rainOn) {
           const isCycRain = effOriginNow === 'cyclone';
-          const windDrift = isCycRain ? dt * 135 : dt * 42;
-          const dropStepY = dt * (isCycRain ? 245 : 205);
-          const slantX = isCycRain ? 5.8 : 2.4;
-          const streakLen = isCycRain ? 11.5 : 8.5;
-          const rPos = rainPointsRef.current.geometry.attributes.position as THREE.BufferAttribute;
-          for (let ri = 0; ri < rPos.count; ri += 2) {
-            let ry = rPos.getY(ri) - dropStepY;
-            let rx = rPos.getX(ri) - windDrift;
-            const rz = rPos.getZ(ri);
-            if (ry < 4) {
-              ry = 185 + Math.random() * 22;
-              rx = (Math.random() - 0.5) * proj.spanX * 1.25;
-            }
-            rPos.setXYZ(ri, rx, ry, rz);
-            rPos.setXYZ(ri + 1, rx - slantX, ry - streakLen, rz - 0.8);
-          }
-          rPos.needsUpdate = true;
-
           if (splashGroupRef.current) {
             for (const ch of splashGroupRef.current.children as THREE.Mesh[]) {
               const p = ((ch.userData.phase || 0) + dt * 1.55) % 1;
@@ -3093,13 +3339,18 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
             lightningBoltsRef.current.forEach((b, bi) => {
               b.visible = showBolt && bi === lightningActiveBoltRef.current;
             });
-            if (sunLightRef.current) {
-              sunLightRef.current.intensity = 1.22 + lightningFlashRef.current * 5.8;
+            if (csmRef.current) {
+              for (const cl of csmRef.current.lights) {
+                cl.intensity = baseSunIntensityRef.current + lightningFlashRef.current * 4.8;
+              }
             }
             if (lightningLightRef.current) {
               lightningLightRef.current.intensity = lightningFlashRef.current * 210;
             }
             if (skyShaderRef.current) {
+              if (skyShaderRef.current.uniforms.uLightningGlow) {
+                skyShaderRef.current.uniforms.uLightningGlow.value = lightningFlashRef.current;
+              }
               skyShaderRef.current.uniforms.uCloudLight.value.setRGB(
                 0.48 + lightningFlashRef.current * 0.52,
                 0.56 + lightningFlashRef.current * 0.44,
@@ -3109,34 +3360,28 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
           } else {
             lightningBoltsRef.current.forEach((b) => { b.visible = false; });
             if (lightningLightRef.current) lightningLightRef.current.intensity = 0;
-            if (sunLightRef.current) sunLightRef.current.intensity = 1.22;
-            if (skyShaderRef.current) skyShaderRef.current.uniforms.uCloudLight.value.setHex(0x7c92ac);
+            if (csmRef.current) {
+              for (const cl of csmRef.current.lights) cl.intensity = baseSunIntensityRef.current;
+            }
+            if (skyShaderRef.current) {
+              if (skyShaderRef.current.uniforms.uLightningGlow) {
+                skyShaderRef.current.uniforms.uLightningGlow.value = 0.0;
+              }
+              skyShaderRef.current.uniforms.uCloudLight.value.setHex(0x7c92ac);
+            }
           }
-        } else if (lightningLightRef.current) {
-          lightningLightRef.current.intensity = 0;
+        } else {
+          if (lightningLightRef.current) lightningLightRef.current.intensity = 0;
+          if (skyShaderRef.current?.uniforms?.uLightningGlow) {
+            skyShaderRef.current.uniforms.uLightningGlow.value = 0.0;
+          }
           lightningBoltsRef.current.forEach((b) => { b.visible = false; });
         }
       }
 
-      // CYCLONE: Fast swirling wind ribbon streaks + trees falling onto avenues + roadblocks
-      const isCycloneActive = effOriginNow === 'cyclone' && hazardProgress > 0.03;
+      // CYCLONE: GPU swirling vortex wind streaks + trees falling onto avenues + roadblocks
       if (windPointsRef.current) {
         windPointsRef.current.visible = isCycloneActive;
-        if (isCycloneActive) {
-          const wPos = windPointsRef.current.geometry.attributes.position as THREE.BufferAttribute;
-          const swirlAmp = 45 + hazardProgress * 75;
-          for (let wi = 0; wi < wPos.count; wi += 2) {
-            let wx = wPos.getX(wi) - dt * (250 + hazardProgress * 140);
-            const wy = wPos.getY(wi);
-            let wz = wPos.getZ(wi) + Math.sin(t * 3.4 + wi * 0.25) * dt * swirlAmp;
-            if (wx < -proj.spanX * 0.62) wx = proj.spanX * 0.62;
-            if (wz > proj.spanZ * 0.62) wz = -proj.spanZ * 0.62;
-            if (wz < -proj.spanZ * 0.62) wz = proj.spanZ * 0.62;
-            wPos.setXYZ(wi, wx, wy, wz);
-            wPos.setXYZ(wi + 1, wx + 22.0, wy + 1.4, wz + Math.cos(t * 3.4 + wi * 0.25) * 4.5);
-          }
-          wPos.needsUpdate = true;
-        }
       }
       if (fallenTreesRef.current.length > 0) {
         for (const ft of fallenTreesRef.current) {
@@ -3154,7 +3399,7 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
         blockedBarriersRef.current.visible = isCycloneActive && hazardProgress > 0.14;
       }
 
-      // EARTHQUAKE: Rapid instant building collapse (< 0.85s) + rising volumetric dust plumes
+      // EARTHQUAKE: Voronoi Structural Fracture Slabs breaking & sinking (< 0.85s) + Volumetric Dust Plumes
       const isQuakeActive = effOriginNow === 'earthquake' && hazardProgress > 0.02;
       if (quakeGroupRef.current) {
         quakeGroupRef.current.visible = isQuakeActive;
@@ -3163,8 +3408,17 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
         quakeElapsedRef.current = 0;
         quakeSoundPlayedRef.current = false;
         for (const col of collapseAnimsRef.current) {
-          col.mesh.position.copy(col.basePos);
-          col.mesh.rotation.set(0, 0, 0);
+          if (col.fragments && col.fragments.length > 0) {
+            col.mesh.position.set(0, 0, 0);
+            col.mesh.rotation.set(0, 0, 0);
+            for (const f of col.fragments) {
+              f.mesh.position.copy(f.basePos);
+              f.mesh.rotation.set(0, 0, 0);
+            }
+          } else {
+            col.mesh.position.copy(col.basePos);
+            col.mesh.rotation.set(0, 0, 0);
+          }
         }
       } else {
         quakeElapsedRef.current += dt;
@@ -3176,13 +3430,26 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
           const sinkProg = Math.max(0, Math.min(1, (quakeElapsedRef.current - col.delay * 0.22) / 0.52));
           const easeSink = sinkProg * sinkProg * (3 - 2 * sinkProg);
           const jitter = sinkProg < 0.85 ? Math.sin(t * 50 + col.delay * 40) * 0.45 * (1 - easeSink * 0.4) : 0;
-          col.mesh.position.set(
-            col.basePos.x + jitter,
-            col.basePos.y - easeSink * col.height * 0.64,
-            col.basePos.z + jitter * 0.6,
-          );
-          col.mesh.rotation.z = easeSink * col.tiltZ;
-          col.mesh.rotation.x = easeSink * col.tiltX;
+          if (col.fragments && col.fragments.length > 0) {
+            const scatter = easeSink * col.height * 0.46;
+            const dropY = easeSink * col.height * 0.62;
+            for (const f of col.fragments) {
+              f.mesh.position.set(
+                f.basePos.x + f.velDir.x * scatter + jitter * 0.65,
+                Math.max(col.basePos.y - col.height * 0.42, f.basePos.y - dropY + Math.sin(easeSink * Math.PI) * 1.4),
+                f.basePos.z + f.velDir.z * scatter + jitter * 0.45,
+              );
+              f.mesh.quaternion.setFromAxisAngle(f.spinAxis, easeSink * 1.35);
+            }
+          } else {
+            col.mesh.position.set(
+              col.basePos.x + jitter,
+              col.basePos.y - easeSink * col.height * 0.64,
+              col.basePos.z + jitter * 0.6,
+            );
+            col.mesh.rotation.z = easeSink * col.tiltZ;
+            col.mesh.rotation.x = easeSink * col.tiltX;
+          }
           for (const d of col.dusts) {
             const dp = Math.max(0, Math.min(1, sinkProg * 1.35));
             d.mesh.visible = dp > 0.02;
@@ -3284,6 +3551,34 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
           : currentFloodFactorRef.current >= 0.35
             ? 0.45
             : 1.0;
+      for (const mbMat of motionBlurTrailsRef.current) {
+        if (mbMat.uniforms?.uSpeed) mbMat.uniforms.uSpeed.value = speedMult;
+      }
+      for (const ik of ikCranesRef.current) {
+        const reachAngle = t * 1.15 + ik.phase;
+        tmpArmTarget.set(
+          ik.targetBase.x + Math.sin(reachAngle) * 3.8,
+          ik.targetBase.y + 1.8 + Math.cos(reachAngle * 1.3) * 2.2,
+          ik.targetBase.z + Math.cos(reachAngle) * 3.4,
+        );
+        const { elbow, wrist } = solveTwoBoneIK(ik.shoulderPos, tmpArmTarget, ik.len1, ik.len2, tmpPole);
+        tmpArmCenter.copy(ik.shoulderPos).add(elbow).multiplyScalar(0.5);
+        ik.upperArm.position.copy(tmpArmCenter);
+        tmpDir.copy(elbow).sub(ik.shoulderPos);
+        const l1Now = Math.max(0.1, tmpDir.length());
+        ik.upperArm.scale.set(1, l1Now, 1);
+        ik.upperArm.quaternion.setFromUnitVectors(tmpPole, tmpDir.normalize());
+
+        tmpArmCenter.copy(elbow).add(wrist).multiplyScalar(0.5);
+        ik.foreArm.position.copy(tmpArmCenter);
+        tmpDir.copy(wrist).sub(elbow);
+        const l2Now = Math.max(0.1, tmpDir.length());
+        ik.foreArm.scale.set(1, l2Now, 1);
+        ik.foreArm.quaternion.setFromUnitVectors(tmpPole, tmpDir.normalize());
+
+        ik.grappler.position.copy(wrist);
+        ik.grappler.rotation.y = t * 2.2 + ik.phase;
+      }
       for (const veh of vehiclesRef.current) {
         const nSegs = veh.points.length - 1;
         if (nSegs < 1) continue;
@@ -3325,6 +3620,13 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
       }
       controls.update();
 
+      // Update Cascaded Shadow Maps & throttled live CubeCamera environment reflections
+      csm.update();
+      cubeTick++;
+      if (cubeTick === 2 || cubeTick % (isCompactViewport ? 120 : 75) === 0) {
+        cubeCamera.update(renderer, scene);
+      }
+
       // Interruptible, subtle seismic camera shake strictly around render so controls never lock
       let quakeOffsetX = 0;
       let quakeOffsetY = 0;
@@ -3353,6 +3655,12 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       controls.dispose();
+      csm.remove();
+      csm.dispose();
+      csmRef.current = null;
+      setupCsmRef.current = null;
+      cubeRT.dispose();
+      cubeCamRef.current = null;
       envRtRef.current?.dispose();
       envRtRef.current = null;
       pmrem.dispose();
@@ -3423,15 +3731,29 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
         : sunMood === 'dusk'
           ? new THREE.Vector3(-420, 120, -700)
           : new THREE.Vector3(-360, 185, -660);
+    const sunDirNorm = sunPos.clone().normalize();
+    const sunHex = stormDim ? 0xb8cde4 : sunMood === 'day' ? 0xfff8eb : sunMood === 'dusk' ? 0xffae66 : 0xffdba8;
+    const sunInt = stormDim ? 1.18 : sunMood === 'day' ? 2.25 : sunMood === 'dusk' ? 1.75 : 2.05;
+    baseSunIntensityRef.current = sunInt;
+    stormUniformRef.current.value = stormDim ? 1.0 : 0.0;
+    skySunDirRef.current.value.copy(sunDirNorm);
+
     if (sunGroupRef.current) {
       sunGroupRef.current.visible = !stormDim;
       sunGroupRef.current.position.copy(sunPos);
-      if (sunLightRef.current) {
-        sunLightRef.current.position.copy(sunPos);
-        sunLightRef.current.color.setHex(
-          stormDim ? 0xb8cde4 : sunMood === 'day' ? 0xfff8eb : sunMood === 'dusk' ? 0xffae66 : 0xffdba8,
-        );
-        sunLightRef.current.intensity = stormDim ? 1.26 : sunMood === 'day' ? 2.45 : sunMood === 'dusk' ? 1.85 : 2.15;
+    }
+    if (csmRef.current) {
+      csmRef.current.lightDirection.copy(sunDirNorm).negate();
+      for (const cl of csmRef.current.lights) {
+        cl.color.setHex(sunHex);
+        cl.intensity = sunInt;
+      }
+    }
+    if (godRaysGroupRef.current) {
+      godRaysGroupRef.current.visible = !stormDim;
+      const shaftQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), sunDirNorm);
+      for (const ch of godRaysGroupRef.current.children) {
+        ch.quaternion.copy(shaftQuat);
       }
     }
     if (hemiLightRef.current) {
@@ -3453,7 +3775,6 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
       outerTerrainMatRef.current.color.setHex(outerHex);
     }
 
-    const sunDirNorm = sunPos.clone().normalize();
     const skyTopHex = stormDim ? 0x16263b : sunMood === 'day' ? 0x074199 : sunMood === 'dusk' ? 0x102a56 : 0x0f4fa6;
     const skyMidHex = stormDim ? 0x2d4460 : sunMood === 'day' ? 0x227ae6 : sunMood === 'dusk' ? 0x325d9b : 0x3b86de;
     const skyHorHex = stormDim ? 0x4e6b8a : sunMood === 'day' ? 0x7cc7ff : sunMood === 'dusk' ? 0x9b9bd4 : 0x99cef5;
@@ -3757,6 +4078,18 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
     beaconsRef.current = [];
     shockWavesRef.current = [];
     crystalsRef.current = [];
+    ikCranesRef.current = [];
+
+    let vfxSmokeCount = 0;
+    let vfxClothCount = 0;
+    let vfxIkCount = 0;
+    const vfxSmokeMat = createVolumetricSmokeMaterial(waterWaveTimeRef.current);
+    const vfxHazeMat = createHeatHazeMaterial(waterWaveTimeRef.current);
+    const vfxClothMat = createSimulatedClothMaterial(0xe11d48, waterWaveTimeRef.current, windSpeedUniformRef.current);
+    const vfxCraneMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.72 });
+    const unitBoomGeo = new THREE.CylinderGeometry(0.28, 0.38, 1.0, 8);
+    const poleMastGeo = new THREE.CylinderGeometry(0.14, 0.16, 4.2, 6);
+    const mastSteelMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45, metalness: 0.8 });
 
     const templates = templatesRef.current;
     const showProtection = viewMode === 'after_opt' || activeSequenceState === 6 || activeSequenceState === 7;
@@ -3999,6 +4332,61 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
         beaconsRef.current.push(beacon);
       }
 
+      // Volumetric FBM Smoke + Convective Heat Haze Shimmer above distressed thermal/electrical hubs
+      if ((isFailedAtStep || isMinorFlux) && vfxSmokeCount < 8) {
+        vfxSmokeCount++;
+        const smokePlane = new THREE.Mesh(new THREE.PlaneGeometry(9.0, 14.5), vfxSmokeMat);
+        smokePlane.position.set(x, baseY + heightScale * 1.15 + 6.5, z);
+        gNodes.add(smokePlane);
+        if (n.sector === 'substation' || n.sector === 'power_plant' || n.sector === 'fuel_logistics') {
+          const hazePlane = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 9.5), vfxHazeMat);
+          hazePlane.position.set(x, baseY + heightScale * 0.8 + 4.5, z);
+          gNodes.add(hazePlane);
+        }
+      }
+
+      // Simulated Cloth Wind-Fluttering Relief Canopy Banner beside critical emergency stations
+      if ((n.sector === 'hospital' || n.sector === 'fire_station') && vfxClothCount < 3) {
+        vfxClothCount++;
+        const pole = new THREE.Mesh(poleMastGeo, mastSteelMat);
+        pole.position.set(x + 4.2, baseY + 2.1, z - 2.6);
+        gNodes.add(pole);
+        const flagGeo = new THREE.PlaneGeometry(4.6, 2.5, 10, 6);
+        flagGeo.translate(2.3, 0, 0); // anchor left UV edge at mast
+        const flagMesh = new THREE.Mesh(flagGeo, vfxClothMat);
+        flagMesh.position.set(x + 4.2, baseY + 3.0, z - 2.6);
+        gNodes.add(flagMesh);
+      }
+
+      // Articulated 2-Bone Analytical Inverse Kinematics Rescue Crane (Upper Boom + Forearm + Grappler)
+      if ((isFailedAtStep || isProtectedNode) && vfxIkCount < 4) {
+        const craneIdx = vfxIkCount++;
+        const baseX = x - 5.4;
+        const baseZ = z + 4.4;
+        const mast = new THREE.Mesh(poleMastGeo, mastSteelMat);
+        mast.position.set(baseX, baseY + 2.1, baseZ);
+        mast.castShadow = true;
+        gNodes.add(mast);
+
+        const upperArm = new THREE.Mesh(unitBoomGeo, vfxCraneMat);
+        upperArm.castShadow = true;
+        const foreArm = new THREE.Mesh(unitBoomGeo, vfxCraneMat);
+        foreArm.castShadow = true;
+        const grappler = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), mastSteelMat);
+        gNodes.add(upperArm, foreArm, grappler);
+
+        ikCranesRef.current.push({
+          shoulderPos: new THREE.Vector3(baseX, baseY + 4.1, baseZ),
+          targetBase: new THREE.Vector3(x, baseY + Math.max(3.5, heightScale * 0.55), z),
+          upperArm,
+          foreArm,
+          grappler,
+          len1: 6.4,
+          len2: 5.8,
+          phase: craneIdx * 1.6,
+        });
+      }
+
       // Full-coverage translucent protection sphere completely enclosing building, towers, and spires
       if (isProtectedNode && optAct) {
         const actType = String(optAct.action_type || '');
@@ -4201,14 +4589,11 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
           ? sampleElevGrid(twin.scene_3d.terrain_elevation_m, twin.bbox, cand.lon, cand.lat, proj.minE)
           : proj.minE;
         const gy = proj.toY(ge);
-        const bGeo = new THREE.BoxGeometry(cand.w, cand.h, cand.w);
-        const bMesh = new THREE.Mesh(bGeo, colBldgMat);
+        const fractured = createVoronoiFracturedBuilding(cx, gy, cz, cand.w, cand.h, ci + 1, colBldgMat);
         const basePos = new THREE.Vector3(cx, gy + cand.h * 0.5, cz);
-        bMesh.position.copy(basePos);
-        bMesh.castShadow = true;
-        bMesh.userData = { nodeId: cand.nodeId || '', label: 'Earthquake Collapsing Building' };
-        gQuake.add(bMesh);
-        if (cand.nodeId) nodeMeshesRef.current.push(bMesh);
+        fractured.group.userData = { nodeId: cand.nodeId || '', label: 'Earthquake Collapsing Building' };
+        gQuake.add(fractured.group);
+        if (cand.nodeId) nodeMeshesRef.current.push(fractured.group);
 
         // Dark ground seismic fracture fissure ring
         const crack = new THREE.Mesh(new THREE.RingGeometry(1.8, cand.w * 1.45, 7), crackMat);
@@ -4216,7 +4601,7 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
         crack.position.set(cx, gy + 0.35, cz);
         gQuake.add(crack);
 
-        // 4 Expanding Dust Plumes around sinking building base
+        // 4 Expanding Dust Plumes around sinking Voronoi slabs
         const dusts = [];
         for (let di = 0; di < 4; di++) {
           const ang = (di * Math.PI) / 2 + ci * 0.7;
@@ -4240,7 +4625,8 @@ export const CityTwin3DViewport = forwardRef<CityTwin3DHandle, Props>(function C
           });
         }
         collapseAnimsRef.current.push({
-          mesh: bMesh,
+          mesh: fractured.group,
+          fragments: fractured.fragments,
           basePos,
           height: cand.h,
           tiltX: (ci % 2 === 0 ? 1 : -1) * 0.14,

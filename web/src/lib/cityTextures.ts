@@ -82,6 +82,163 @@ export function loadRealAsphaltTextures(): {
   };
 }
 
+export function createRoadHeightMapTexture(): THREE.CanvasTexture {
+  const key = '__proc_road_height_v1';
+  const existing = _texCache.get(key) as THREE.CanvasTexture | undefined;
+  if (existing) return existing;
+  const [c, ctx] = makeCanvas(256, 256);
+  const img = ctx.createImageData(256, 256);
+  const d = img.data;
+  for (let y = 0; y < 256; y++) {
+    for (let x = 0; x < 256; x++) {
+      const u = (x / 256) * Math.PI * 2;
+      const v = (y / 256) * Math.PI * 2;
+      const grain = Math.sin(u * 19 + v * 7) * 0.25 + Math.cos(u * 29 - v * 23) * 0.22 + Math.sin(u * 41 + v * 37) * 0.14;
+      const rut = Math.cos(u * 2.0) * 0.18;
+      const h = Math.max(0, Math.min(255, Math.round((0.55 + grain * 0.35 + rut * 0.2) * 255)));
+      const idx = (y * 256 + x) * 4;
+      d[idx] = h;
+      d[idx + 1] = h;
+      d[idx + 2] = h;
+      d[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  _texCache.set(key, tex);
+  return tex;
+}
+
+export function createPorosityWoodPbrTextures(): {
+  map: THREE.CanvasTexture;
+  normalMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+} {
+  const key = '__proc_wood_pbr_v1';
+  const existingMap = _texCache.get(`${key}:map`) as THREE.CanvasTexture | undefined;
+  if (existingMap) {
+    return {
+      map: existingMap,
+      normalMap: _texCache.get(`${key}:norm`) as THREE.CanvasTexture,
+      roughnessMap: _texCache.get(`${key}:rough`) as THREE.CanvasTexture,
+    };
+  }
+  const [c, ctx] = makeCanvas(256, 256);
+  const [nc, nctx] = makeCanvas(256, 256);
+  const [rc, rctx] = makeCanvas(256, 256);
+  const imgD = ctx.createImageData(256, 256);
+  const imgN = nctx.createImageData(256, 256);
+  const imgR = rctx.createImageData(256, 256);
+  for (let y = 0; y < 256; y++) {
+    for (let x = 0; x < 256; x++) {
+      const plankRow = Math.floor(y / 32);
+      const plankLocal = y % 32;
+      const seamY = plankLocal < 2 ? 0.25 : 1.0;
+      const grain = Math.sin(x * 0.12 + plankRow * 4.7 + Math.sin(y * 0.45) * 1.4) * 0.5 + 0.5;
+      const fine = Math.sin(x * 0.75 + y * 0.22 + plankRow * 2.1) * 0.5 + 0.5;
+      const shade = (0.72 + grain * 0.22 + fine * 0.12) * seamY;
+      const i = (y * 256 + x) * 4;
+      imgD.data[i] = Math.min(255, Math.round(142 * shade));
+      imgD.data[i + 1] = Math.min(255, Math.round(98 * shade));
+      imgD.data[i + 2] = Math.min(255, Math.round(62 * shade));
+      imgD.data[i + 3] = 255;
+
+      const gx = Math.cos(x * 0.12 + plankRow * 4.7) * 28;
+      const gy = plankLocal < 2 ? -95 : (fine - 0.5) * 24;
+      imgN.data[i] = Math.max(0, Math.min(255, Math.round(128 + gx)));
+      imgN.data[i + 1] = Math.max(0, Math.min(255, Math.round(128 + gy)));
+      imgN.data[i + 2] = 235;
+      imgN.data[i + 3] = 255;
+
+      const rVal = Math.max(45, Math.min(240, Math.round((0.52 + (1 - grain) * 0.28 + (1 - seamY) * 0.35) * 255)));
+      imgR.data[i] = rVal;
+      imgR.data[i + 1] = rVal;
+      imgR.data[i + 2] = rVal;
+      imgR.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(imgD, 0, 0);
+  nctx.putImageData(imgN, 0, 0);
+  rctx.putImageData(imgR, 0, 0);
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(2, 14);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const normalMap = new THREE.CanvasTexture(nc);
+  normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping;
+  normalMap.repeat.set(2, 14);
+  const roughnessMap = new THREE.CanvasTexture(rc);
+  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.repeat.set(2, 14);
+  _texCache.set(`${key}:map`, map);
+  _texCache.set(`${key}:norm`, normalMap);
+  _texCache.set(`${key}:rough`, roughnessMap);
+  return { map, normalMap, roughnessMap };
+}
+
+export function createPhotoscannedRockPbrTextures(): {
+  map: THREE.CanvasTexture;
+  normalMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+} {
+  const key = '__proc_rock_pbr_v1';
+  const existingMap = _texCache.get(`${key}:map`) as THREE.CanvasTexture | undefined;
+  if (existingMap) {
+    return {
+      map: existingMap,
+      normalMap: _texCache.get(`${key}:norm`) as THREE.CanvasTexture,
+      roughnessMap: _texCache.get(`${key}:rough`) as THREE.CanvasTexture,
+    };
+  }
+  const [c, ctx] = makeCanvas(256, 256);
+  const [nc, nctx] = makeCanvas(256, 256);
+  const [rc, rctx] = makeCanvas(256, 256);
+  const imgD = ctx.createImageData(256, 256);
+  const imgN = nctx.createImageData(256, 256);
+  const imgR = rctx.createImageData(256, 256);
+  for (let y = 0; y < 256; y++) {
+    for (let x = 0; x < 256; x++) {
+      const u = (x / 256) * Math.PI * 2;
+      const v = (y / 256) * Math.PI * 2;
+      const n1 = Math.sin(u * 5 + v * 3) * Math.cos(u * 4 - v * 6);
+      const n2 = Math.sin(u * 13 - v * 11) * 0.45 + Math.cos(u * 19 + v * 17) * 0.3;
+      const moss = Math.max(0, Math.sin(u * 3 + 1.2) * Math.cos(v * 2 - 0.5) - 0.35);
+      const base = 0.46 + n1 * 0.14 + n2 * 0.1;
+      const i = (y * 256 + x) * 4;
+      imgD.data[i] = Math.max(25, Math.min(245, Math.round((base * 145) * (1 - moss * 0.35) + moss * 68)));
+      imgD.data[i + 1] = Math.max(25, Math.min(245, Math.round((base * 138) * (1 - moss * 0.15) + moss * 115)));
+      imgD.data[i + 2] = Math.max(25, Math.min(245, Math.round((base * 128) * (1 - moss * 0.45) + moss * 48)));
+      imgD.data[i + 3] = 255;
+
+      imgN.data[i] = Math.max(0, Math.min(255, Math.round(128 + n2 * 70)));
+      imgN.data[i + 1] = Math.max(0, Math.min(255, Math.round(128 + n1 * 70)));
+      imgN.data[i + 2] = 225;
+      imgN.data[i + 3] = 255;
+
+      const rv = Math.max(90, Math.min(245, Math.round((0.76 - n1 * 0.14 + moss * 0.14) * 255)));
+      imgR.data[i] = rv;
+      imgR.data[i + 1] = rv;
+      imgR.data[i + 2] = rv;
+      imgR.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(imgD, 0, 0);
+  nctx.putImageData(imgN, 0, 0);
+  rctx.putImageData(imgR, 0, 0);
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+  const normalMap = new THREE.CanvasTexture(nc);
+  normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping;
+  const roughnessMap = new THREE.CanvasTexture(rc);
+  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+  _texCache.set(`${key}:map`, map);
+  _texCache.set(`${key}:norm`, normalMap);
+  _texCache.set(`${key}:rough`, roughnessMap);
+  return { map, normalMap, roughnessMap };
+}
+
 export function createTwilightSkyTexture(isLight: boolean): THREE.CanvasTexture {
   const [c, ctx] = makeCanvas(512, 256);
   const grad = ctx.createLinearGradient(0, 0, 0, 256);
@@ -270,6 +427,8 @@ export function createAtmosphericCloudSkyMaterial(): THREE.ShaderMaterial {
       uCloudLight: { value: new THREE.Color(0xffffff) },
       uCloudShadow: { value: new THREE.Color(0x6387b8) },
       uStorm: { value: 0.0 },
+      uLightningGlow: { value: 0.0 },
+      uRaySteps: { value: 8.0 },
     },
     vertexShader: `
       varying vec3 vWorldDir;
@@ -289,74 +448,102 @@ export function createAtmosphericCloudSkyMaterial(): THREE.ShaderMaterial {
       uniform vec3 uCloudLight;
       uniform vec3 uCloudShadow;
       uniform float uStorm;
+      uniform float uLightningGlow;
+      uniform float uRaySteps;
       varying vec3 vWorldDir;
 
-      float hash21(vec2 p) {
-        p = fract(p * vec2(123.34, 456.21));
-        p += dot(p, p + 45.32);
-        return fract(p.x * p.y);
+      float hash31(vec3 p) {
+        p = fract(p * 0.1031);
+        p += dot(p, p.yzx + 33.33);
+        return fract((p.x + p.y) * p.z);
       }
-      float noise2(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        vec2 u = f * f * (3.0 - 2.0 * f);
-        float a = hash21(i);
-        float b = hash21(i + vec2(1.0, 0.0));
-        float c = hash21(i + vec2(0.0, 1.0));
-        float d = hash21(i + vec2(1.0, 1.0));
-        return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+      float noise3(vec3 x) {
+        vec3 i = floor(x);
+        vec3 f = fract(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(mix(hash31(i + vec3(0,0,0)), hash31(i + vec3(1,0,0)), f.x),
+              mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+          mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
+              mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+          f.z
+        );
       }
-      float fbm5(vec2 p) {
+      float fbm3(vec3 p) {
         float v = 0.0;
-        float a = 0.5;
-        mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
-        for (int i = 0; i < 5; i++) {
-          v += a * noise2(p);
-          p = rot * p * 2.04 + vec2(17.1, 31.7);
-          a *= 0.5;
+        float a = 0.52;
+        for (int i = 0; i < 4; i++) {
+          v += a * noise3(p);
+          p = p * 2.07 + vec3(11.3, 5.7, 17.9);
+          a *= 0.48;
         }
         return v;
       }
 
+      // Henyey-Greenstein solar forward scattering phase for silver-lining glow
+      float hgPhase(float cosTheta, float g) {
+        float g2 = g * g;
+        return (1.0 - g2) / (4.0 * 3.14159 * pow(max(0.05, 1.0 + g2 - 2.0 * g * cosTheta), 1.5));
+      }
+
+      float sampleCloudDensity(vec3 p, float heightFrac) {
+        vec3 windP = p * vec3(0.45, 0.85, 0.45) + vec3(uTime * 0.032, 0.0, uTime * 0.014);
+        float base = fbm3(windP);
+        // Sculpted cumulus slab profile: flat cloud base + billowing dome tops
+        float slab = smoothstep(0.0, 0.22, heightFrac) * (1.0 - smoothstep(0.42, 1.0, heightFrac));
+        float coverage = mix(0.48, 0.16, clamp(uStorm, 0.0, 1.0));
+        float detail = fbm3(windP * 2.4 - vec3(0.0, uTime * 0.01, 0.0)) * 0.28;
+        return clamp((base * slab - coverage + detail * 0.32) * mix(2.2, 3.1, uStorm), 0.0, 1.0);
+      }
+
       void main() {
         vec3 dir = normalize(vWorldDir);
+        vec3 sunDir = normalize(uSunDir);
         float up = clamp(dir.y, 0.0, 1.0);
-        // Vivid Azure/Cobalt sky curve rising crisply right from city horizon
-        vec3 sky = mix(uSkyHorizon, uSkyMid, pow(up, 0.25));
+        vec3 sky = mix(uSkyHorizon, uSkyMid, pow(up, 0.26));
         sky = mix(sky, uSkyTop, smoothstep(0.08, 0.68, up));
 
-        // Mie forward scattering & bright solar glow (subdued cleanly in heavy storms)
-        float sunDot = max(0.0, dot(dir, normalize(uSunDir)));
-        sky += uSunColor * (pow(sunDot, 12.0) * 0.28 + pow(sunDot, 96.0) * 0.68) * (1.0 - clamp(uStorm, 0.0, 1.0));
+        float sunDot = max(0.0, dot(dir, sunDir));
+        sky += uSunColor * (pow(sunDot, 10.0) * 0.26 + pow(sunDot, 84.0) * 0.72) * (1.0 - clamp(uStorm, 0.0, 1.0));
 
-        // Multi-layer Volumetric Billowy Cumulus + High Cirrus Streaks
-        if (dir.y > 0.015) {
-          vec2 drift = vec2(uTime * 0.0085, uTime * 0.0038);
-          vec2 projUV = dir.xz / (dir.y + 0.22);
-          float warpX = fbm5(projUV * 0.42 + drift * 0.7);
-          float warpY = fbm5(projUV * 0.42 + vec2(5.2, 1.3) - drift * 0.5);
-          vec2 uvCumulus = projUV * 0.62 + vec2(warpX, warpY) * 0.36 + drift;
-          float baseN = fbm5(uvCumulus);
-          float tuftN = fbm5(uvCumulus * 2.35 - vec2(uTime * 0.004, 0.0));
-          float billow = baseN * 0.72 + tuftN * 0.28;
+        // Raymarched Volumetric Cloud Slab (3D thickness, Beer-Lambert optical absorption, silver lining & anvil darkening)
+        if (dir.y > 0.018) {
+          float slabLow = 1.6;
+          float slabHigh = 3.4;
+          float tMin = slabLow / max(0.04, dir.y);
+          float tMax = slabHigh / max(0.04, dir.y);
+          float steps = clamp(uRaySteps, 4.0, 10.0);
+          float dtRay = min(4.0, (tMax - tMin) / steps);
+          float phaseHG = mix(hgPhase(dot(dir, sunDir), 0.56), hgPhase(dot(dir, sunDir), -0.25), 0.32);
 
-          float loEdge = mix(0.50, 0.16, clamp(uStorm, 0.0, 1.0));
-          float hiEdge = mix(0.76, 0.56, clamp(uStorm, 0.0, 1.0));
-          float density = smoothstep(loEdge, hiEdge, billow);
+          vec3 accumLight = vec3(0.0);
+          float transmittance = 1.0;
 
-          // Self-shadowed bottom bellies & crisp silver-lining solar rims
-          float lightSample = fbm5(uvCumulus + normalize(uSunDir).xz * 0.09);
-          float bevel = clamp(1.18 - smoothstep(0.28, 0.85, baseN * 0.55 + lightSample * 0.45), 0.12, 1.0);
-          float silverRim = pow(sunDot, 4.5) * (1.0 - density * 0.42) * 0.55 * (1.0 - uStorm * 0.75);
-          vec3 cloudCol = mix(uCloudShadow, uCloudLight, clamp(bevel + silverRim, 0.0, 1.0));
+          for (int i = 0; i < 8; i++) {
+            if (float(i) >= steps || transmittance < 0.04) break;
+            float tRay = tMin + (float(i) + 0.5) * dtRay;
+            vec3 sampleP = dir * tRay;
+            float hFrac = clamp((sampleP.y - slabLow) / (slabHigh - slabLow), 0.0, 1.0);
+            float dens = sampleCloudDensity(sampleP, hFrac);
+            if (dens > 0.01) {
+              // Single directional sun-march occlusion sample for thick self-shadowing bellies
+              float lightOccl = sampleCloudDensity(sampleP + sunDir * 0.55, clamp(hFrac + 0.28, 0.0, 1.0));
+              float lightTrans = exp(-lightOccl * mix(1.9, 3.2, uStorm));
+              float powder = 1.0 - exp(-dens * 2.4);
+              vec3 directScatter = uCloudLight * lightTrans * (0.65 + phaseHG * 0.95) * (1.0 - uStorm * 0.55);
+              vec3 lightningBoost = vec3(0.68, 0.88, 1.0) * uLightningGlow * (0.55 + 0.45 * (1.0 - hFrac));
+              vec3 ambientScatter = mix(uCloudShadow, uCloudLight * 0.52, hFrac * 0.72) + lightningBoost;
+              vec3 sampleCol = ambientScatter + directScatter * mix(0.95, 1.35, powder);
 
-          // Soft high-altitude wispy cirrus layer on clear skies
-          float cirrusN = fbm5(projUV * vec2(1.45, 0.35) + drift * 1.4);
-          float cirrusAlpha = smoothstep(0.58, 0.86, cirrusN) * 0.28 * (1.0 - uStorm) * smoothstep(0.05, 0.35, dir.y);
-          sky = mix(sky, mix(uCloudLight, uSkyHorizon, 0.22), cirrusAlpha * 0.55);
+              float stepAlpha = clamp(dens * dtRay * 0.48, 0.0, 0.85);
+              accumLight += transmittance * sampleCol * stepAlpha;
+              transmittance *= (1.0 - stepAlpha);
+            }
+          }
 
-          float horizonFade = smoothstep(0.015, 0.20, dir.y);
-          sky = mix(sky, cloudCol, density * horizonFade * mix(0.92, 0.98, clamp(uStorm, 0.0, 1.0)));
+          float horizonFade = smoothstep(0.018, 0.16, dir.y);
+          vec3 cloudFinal = accumLight + sky * transmittance;
+          sky = mix(sky, cloudFinal, horizonFade);
         }
         gl_FragColor = vec4(sky, 1.0);
       }
@@ -455,19 +642,25 @@ export function createRiverWaterMaterial(): THREE.ShaderMaterial {
         float h0 = waveHeight(p, uTime);
         float hx = waveHeight(p + vec2(eps, 0.0), uTime);
         float hz = waveHeight(p + vec2(0.0, eps), uTime);
-        vec3 n = normalize(vec3(h0 - hx, eps * 1.8, h0 - hz));
+        // Jacobian crest pinch + shoreline curvature detection
+        float jRatio = clamp((h0 * 2.0 - hx - hz) * 14.0, -1.0, 1.0);
+        vec3 n = normalize(vec3(h0 - hx, eps * 1.65, h0 - hz));
         vec3 v = normalize(cameraPosition - vWorldPos);
         float fresnel = pow(1.0 - max(0.0, dot(n, v)), 3.2);
         vec3 refl = reflect(-v, n);
-        float sunSpec = pow(max(0.0, dot(refl, normalize(uSunDir))), 72.0);
-        vec3 deepWater = vec3(0.03, 0.21, 0.30);
-        vec3 bankWater = vec3(0.08, 0.36, 0.42);
-        // Smooth bank fade from center U=0.5 out toward edges U=0/1 (when UV.x is bank cross-coord)
+        float sunSpec = pow(max(0.0, dot(refl, normalize(uSunDir))), 86.0);
+        // Beer-Lambert optical depth absorption: clear warm shallow bank revealing submerged riverbed -> deep pelagic channel
         float bankT = clamp(abs(vUv.x - 0.5) * 2.0, 0.0, 1.0);
-        vec3 baseCol = mix(deepWater, bankWater, bankT * 0.65);
-        vec3 col = mix(baseCol, uSkyHorizon, fresnel * 0.62) + vec3(1.0, 0.90, 0.72) * sunSpec * 0.75;
+        float estDepthM = mix(3.4, 0.25, bankT * bankT);
+        vec3 absorption = exp(-estDepthM * vec3(0.55, 0.17, 0.11));
+        vec3 riverBedCol = vec3(0.42, 0.36, 0.24);
+        vec3 pelagicCol = vec3(0.015, 0.18, 0.29);
+        vec3 waterCol = mix(pelagicCol, riverBedCol * absorption + vec3(0.04, 0.28, 0.34), clamp(absorption.g * 0.72, 0.0, 0.85));
+        float jacobianFoam = smoothstep(0.18, 0.65, jRatio + bankT * 0.38) * 0.55;
+        vec3 col = mix(waterCol, uSkyHorizon, fresnel * 0.66) + vec3(1.0, 0.91, 0.74) * sunSpec * 0.82;
+        col = mix(col, vec3(0.92, 0.97, 1.0), clamp(jacobianFoam, 0.0, 0.72));
         float bankFade = 1.0 - smoothstep(0.76, 1.0, bankT);
-        float alpha = clamp(0.86 * bankFade + fresnel * 0.12, 0.18, 0.92);
+        float alpha = clamp(mix(0.94, 0.68, bankT) * bankFade + fresnel * 0.12 + jacobianFoam * 0.18, 0.20, 0.95);
         gl_FragColor = vec4(col, alpha);
       }
     `,
