@@ -7,6 +7,7 @@
 **DECODEP Hackathon (`DIS04`)** · *3D Urban Digital Twin · 5-Hop GNN Ensemble (`0.9969 ROC-AUC`) · HiGHS MILP Optimizer · Phone QR Remote*
 
 <p>
+  <img src="https://img.shields.io/badge/HACKDAY_2.0-2nd_Place-c0c0c0?style=for-the-badge" alt="HackDay 2.0 — 2nd Place" />
   <a href="https://sarathi-cascadetwin.onrender.com">
     <img src="https://img.shields.io/badge/LIVE_DEMO-sarathi--cascadetwin.onrender.com-1e6b47?style=for-the-badge&logo=render&logoColor=white" alt="Live Demo" />
   </a>
@@ -21,6 +22,14 @@
 > **Simulated Decision-Support Notice:** Public Copernicus DEM GLO-30 tiles, OpenStreetMap footprints/roads, WorldPop rasters, and hazard archives anchor the 3D twin. Cross-sector utility cascades are engineering decision-support simulations — **not** live emergency dispatch telemetry.
 
 </div>
+
+---
+
+## 🥈 HackDay 2.0 · 2nd Place
+
+> **THE ODRISCOLLS** secured **2nd place** at DECODEP HackDay 2.0 with **S.A.R.A.T.H.I. / CASCADETWIN**, developed for the **DIS04 — Smart Disaster Infrastructure Dependency Analyzer** challenge.
+
+This recognition celebrates our work on disaster-resilience simulation, graph-based intelligence and budget-constrained infrastructure protection.
 
 ---
 
